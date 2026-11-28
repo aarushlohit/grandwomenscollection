@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { Wand2, Camera, Compass, Crown, ArrowRight, Sparkles, Check, RefreshCw } from "lucide-react";
+import { ref, uploadBytes } from "firebase/storage";
+import { useAuth } from "@/components/auth-provider";
+import { backend } from "@/lib/firebase/backend";
+import { getClientStorage } from "@/lib/firebase/client";
 
 export function AIFashionStylistBanner() {
   const [activeOccasion, setActiveOccasion] = useState("Wedding Reception");
@@ -168,6 +172,39 @@ export function AIFashionStylistBanner() {
 }
 
 export function AIVisualSearchBanner() {
+  const { user, configured } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [searching, setSearching] = useState(false);
+  const [resultText, setResultText] = useState("");
+  const [errorText, setErrorText] = useState("");
+
+  async function handleFileSelected(file: File | undefined) {
+    if (!file) return;
+    setErrorText("");
+    setResultText("");
+    if (!configured || !user) {
+      setErrorText("Please sign in to use AI visual search.");
+      return;
+    }
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024) {
+      setErrorText("Please upload a JPEG, PNG, or WebP image under 5 MB.");
+      return;
+    }
+    setSearching(true);
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const storagePath = `visual-search/${user.uid}/${Date.now()}_${safeName}`;
+      await uploadBytes(ref(getClientStorage(), storagePath), file, { contentType: file.type });
+      const res = await backend.aiVisualSearch({ storagePath });
+      const data = res.data as { answer?: string };
+      setResultText(data.answer ?? "Matching pieces found.");
+    } catch (err) {
+      setErrorText(err instanceof Error ? err.message : "Visual search is unavailable right now.");
+    } finally {
+      setSearching(false);
+    }
+  }
+
   return (
     <section className="py-24 md:py-32 relative">
       <div className="container">
@@ -204,15 +241,29 @@ export function AIVisualSearchBanner() {
                 ))}
               </div>
 
-              <div className="mt-10 rounded-2xl border-2 border-dashed border-gold/40 bg-gold/5 p-8 text-center transition-all hover:border-gold hover:bg-gold/10 cursor-pointer group">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => void handleFileSelected(e.target.files?.[0])}
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={searching}
+                className="mt-10 w-full rounded-2xl border-2 border-dashed border-gold/40 bg-gold/5 p-8 text-center transition-all hover:border-gold hover:bg-gold/10 cursor-pointer group disabled:opacity-50"
+              >
                 <Camera className="mx-auto h-8 w-8 text-gold transition-transform group-hover:scale-110" />
                 <p className="mt-3 text-sm font-semibold text-ink dark:text-cream">
-                  Drop image here or click to browse
+                  {searching ? "Analyzing image…" : "Drop image here or click to browse"}
                 </p>
                 <p className="mt-1 text-xs text-ink/40 dark:text-cream/40">
-                  Instant pattern & color matching
+                  Instant pattern & color matching (JPEG, PNG, WebP up to 5 MB)
                 </p>
-              </div>
+              </button>
+              {resultText && <p className="mt-4 text-sm text-ink/80 dark:text-cream/80">{resultText}</p>}
+              {errorText && <p role="alert" className="mt-4 text-sm text-danger">{errorText}</p>}
             </div>
 
             <div className="relative hidden lg:block h-full min-h-[480px]">

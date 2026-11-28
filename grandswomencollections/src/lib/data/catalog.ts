@@ -6,70 +6,70 @@ export const categories: Category[] = [
     slug: "occasionwear",
     title: "Occasionwear",
     description: "Wedding guest edits, receptions, and statement evenings.",
-    image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=900&q=80"
+    image: "/images/ai_stylist_1785319983883.png"
   },
   {
     id: "cat-sarees",
     slug: "sarees",
     title: "Sarees",
     description: "Modern drapes with couture finishing.",
-    image: "https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=900&q=80"
+    image: "/images/collection_sarees_1785319884762.png"
   },
   {
     id: "cat-workwear",
     slug: "workwear",
     title: "Workwear",
     description: "Tailored power silhouettes for the weekday wardrobe.",
-    image: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=900&q=80"
+    image: "/images/ai_stylist_1785319983883.png"
   },
   {
     id: "cat-wedding",
     slug: "wedding",
     title: "Wedding",
     description: "Bridal couture and trousseau essentials.",
-    image: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=80"
+    image: "/images/collection_lehengas_1785319969542.png"
   },
   {
     id: "cat-party",
     slug: "party",
     title: "Party",
     description: "Statement pieces for nights to remember.",
-    image: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=900&q=80"
+    image: "/images/ai_stylist_1785319983883.png"
   },
   {
     id: "cat-traditional",
     slug: "traditional",
     title: "Traditional",
     description: "Heritage craftsmanship reimagined for today.",
-    image: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=900&q=80"
+    image: "/images/saree_editorial_1785319869961.png"
   },
   {
     id: "cat-casual",
     slug: "casual",
     title: "Casual",
     description: "Effortless luxury for every day.",
-    image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=900&q=80"
+    image: "/images/ai_stylist_1785319983883.png"
   },
   {
     id: "cat-jewelry",
     slug: "jewelry",
     title: "Jewelry",
     description: "Fine and fashion jewelry to complete every look.",
-    image: "https://images.unsplash.com/photo-1515562141589-67f0d727b750?auto=format&fit=crop&w=900&q=80"
+    image: "/images/collection_jewelry_1785319899305.png"
   },
   {
     id: "cat-handbags",
     slug: "handbags",
     title: "Handbags",
     description: "Artisan leather and statement bags.",
-    image: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=900&q=80"
+    image: "/images/ai_stylist_1785319983883.png"
   },
   {
     id: "cat-accessories",
     slug: "accessories",
     title: "Accessories",
     description: "Scarves, belts, and finishing touches.",
-    image: "https://images.unsplash.com/photo-1611085583191-a3b181a88401?auto=format&fit=crop&w=900&q=80"
+    image: "/images/collection_jewelry_1785319899305.png"
   }
 ];
 
@@ -195,8 +195,8 @@ export const products: Product[] = [
     rating: 4.8,
     reviewCount: 124,
     images: [
-      { url: "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=1200&q=80", alt: "Velora Satin Gown front" },
-      { url: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80", alt: "Velora Satin Gown detail" }
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Velora Satin Gown front" },
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Velora Satin Gown detail" }
     ],
     description: "A signature evening silhouette engineered for movement, drape, and clean editorial lines. The bias-cut construction ensures the liquid satin falls beautifully against the body.",
     specifications: ["Liquid satin finish", "Invisible side zip", "Fully lined bodice", "Dry clean only"]
@@ -218,7 +218,7 @@ export const products: Product[] = [
     reviewCount: 92,
     images: [
       { url: "/images/saree_editorial_1785319869961.png", alt: "Azura saree drape" },
-      { url: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80", alt: "Azura blouse and border" }
+      { url: "/images/saree_editorial_1785319869961.png", alt: "Azura blouse and border" }
     ],
     description: "A contemporary saree with couture finishing, designed for long wedding evenings. Hand-applied crystal borders catch the light with every movement.",
     specifications: ["Pre-finished fall", "Crystal border", "Comes with blouse fabric", "Hand wash separately"]
@@ -240,8 +240,8 @@ export const products: Product[] = [
     rating: 4.7,
     reviewCount: 68,
     images: [
-      { url: "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1200&q=80", alt: "Ivelle coord set" },
-      { url: "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=1200&q=80", alt: "Ivelle blazer detail" }
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Ivelle coord set" },
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Ivelle blazer detail" }
     ],
     description: "Minimal tailoring softened by a fluid trouser, built for leadership days and after-hours dinners. The crepe suiting holds structure while moving gracefully.",
     specifications: ["Crepe suiting", "Relaxed trouser", "Soft shoulder construction", "Dry clean recommended"]
@@ -262,8 +262,8 @@ export const products: Product[] = [
     rating: 5.0,
     reviewCount: 31,
     images: [
-      { url: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=1200&q=80", alt: "Ember lehenga full" },
-      { url: "https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=1200&q=80", alt: "Ember embroidery detail" }
+      { url: "/images/collection_lehengas_1785319969542.png", alt: "Ember lehenga full" },
+      { url: "/images/collection_sarees_1785319884762.png", alt: "Ember embroidery detail" }
     ],
     description: "A bridal masterpiece with 200+ hours of hand embroidery. Zardozi and threadwork cascade across the skirt in organic floral motifs.",
     specifications: ["Pure silk base", "Hand zardozi embroidery", "Trailing dupatta", "Includes can-can underskirt"]
@@ -284,8 +284,8 @@ export const products: Product[] = [
     rating: 4.6,
     reviewCount: 45,
     images: [
-      { url: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80", alt: "Luna silk dress" },
-      { url: "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=1200&q=80", alt: "Luna dress detail" }
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Luna silk dress" },
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Luna dress detail" }
     ],
     description: "Effortless elegance in washed mulberry silk. The wrap-front construction flatters every figure while the midi length transitions from day to evening.",
     specifications: ["Washed mulberry silk", "Self-tie wrap", "Midi length", "Gentle hand wash"]
@@ -306,8 +306,8 @@ export const products: Product[] = [
     rating: 4.9,
     reviewCount: 38,
     images: [
-      { url: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=80", alt: "Seraphina gown" },
-      { url: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1200&q=80", alt: "Seraphina bodice detail" }
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Seraphina gown" },
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Seraphina bodice detail" }
     ],
     description: "An ethereal floor-length gown with hand-embroidered floral motifs cascading across the bodice. Multiple layers of Italian tulle create dreamlike volume.",
     specifications: ["Italian tulle", "Hand-embroidered bodice", "Concealed zip", "Dry clean only"]
@@ -328,8 +328,8 @@ export const products: Product[] = [
     rating: 4.7,
     reviewCount: 56,
     images: [
-      { url: "https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=1200&q=80", alt: "Zara saree gown" },
-      { url: "https://images.unsplash.com/photo-1583391733981-849764b7f6f1?auto=format&fit=crop&w=1200&q=80", alt: "Zara pallu detail" }
+      { url: "/images/collection_sarees_1785319884762.png", alt: "Zara saree gown" },
+      { url: "/images/collection_sarees_1785319884762.png", alt: "Zara pallu detail" }
     ],
     description: "The perfect fusion of tradition and modernity. Pre-draped for effortless elegance with a structured pallu that holds its shape beautifully.",
     specifications: ["Georgette base", "Pre-draped construction", "Built-in shapewear", "Machine wash gentle"]
@@ -351,8 +351,8 @@ export const products: Product[] = [
     rating: 4.8,
     reviewCount: 72,
     images: [
-      { url: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=1200&q=80", alt: "Naomi blazer dress" },
-      { url: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=80", alt: "Naomi lapel detail" }
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Naomi blazer dress" },
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Naomi lapel detail" }
     ],
     description: "Power dressing meets evening glamour. Sharp peaked lapels and a structured silhouette create a commanding presence at any event.",
     specifications: ["Structured crepe", "Double-breasted", "Peaked lapels", "Dry clean only"]
@@ -373,8 +373,8 @@ export const products: Product[] = [
     rating: 4.6,
     reviewCount: 41,
     images: [
-      { url: "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1200&q=80", alt: "Elara jumpsuit" },
-      { url: "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=1200&q=80", alt: "Elara belt detail" }
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Elara jumpsuit" },
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Elara belt detail" }
     ],
     description: "A modern alternative to the power suit. Wide-leg draping creates an elongated silhouette while the self-belt cinches at the waist.",
     specifications: ["Fluid crepe", "Self-tie belt", "Wide leg", "Machine wash gentle"]
@@ -395,8 +395,8 @@ export const products: Product[] = [
     rating: 4.9,
     reviewCount: 28,
     images: [
-      { url: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=1200&q=80", alt: "Aria choli set" },
-      { url: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80", alt: "Aria lehenga detail" }
+      { url: "/images/collection_lehengas_1785319969542.png", alt: "Aria choli set" },
+      { url: "/images/saree_editorial_1785319869961.png", alt: "Aria lehenga detail" }
     ],
     description: "A contemporary take on the traditional choli-lehenga. Emerald silk with tonal threadwork creates a modern heirloom piece.",
     specifications: ["Pure silk", "Thread embroidery", "Unstructured choli", "Dry clean only"]
@@ -418,8 +418,8 @@ export const products: Product[] = [
     rating: 4.8,
     reviewCount: 34,
     images: [
-      { url: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=80", alt: "Vivienne coat" },
-      { url: "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=1200&q=80", alt: "Vivienne button detail" }
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Vivienne coat" },
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Vivienne button detail" }
     ],
     description: "An investment outerwear piece in Italian wool-blend. Oversized construction allows for layering while maintaining a refined silhouette.",
     specifications: ["Italian wool-blend", "Horn buttons", "Oversized fit", "Dry clean only"]
@@ -440,8 +440,8 @@ export const products: Product[] = [
     rating: 4.7,
     reviewCount: 43,
     images: [
-      { url: "https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=1200&q=80", alt: "Sonam anarkali" },
-      { url: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80", alt: "Sonam mirror work detail" }
+      { url: "/images/collection_sarees_1785319884762.png", alt: "Sonam anarkali" },
+      { url: "/images/saree_editorial_1785319869961.png", alt: "Sonam mirror work detail" }
     ],
     description: "A floor-length anarkali that celebrates artisan craftsmanship. Traditional mirror work and gota patti create a piece worthy of heirloom status.",
     specifications: ["Cotton silk blend", "Hand mirror work", "Gota patti border", "Gentle hand wash"]
@@ -462,8 +462,8 @@ export const products: Product[] = [
     rating: 4.8,
     reviewCount: 29,
     images: [
-      { url: "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=1200&q=80", alt: "Celeste evening dress" },
-      { url: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80", alt: "Celeste cape detail" }
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Celeste evening dress" },
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Celeste cape detail" }
     ],
     description: "Minimalist drama in a column silhouette with a flowing cape overlay. The clean lines and architectural cape create a modern editorial moment.",
     specifications: ["Silk crepe", "Cape overlay", "Back zip", "Dry clean only"]
@@ -484,8 +484,8 @@ export const products: Product[] = [
     rating: 4.9,
     reviewCount: 35,
     images: [
-      { url: "https://images.unsplash.com/photo-1583391733981-849764b7f6f1?auto=format&fit=crop&w=1200&q=80", alt: "Isha organza saree" },
-      { url: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80", alt: "Isha painted detail" }
+      { url: "/images/collection_sarees_1785319884762.png", alt: "Isha organza saree" },
+      { url: "/images/saree_editorial_1785319869961.png", alt: "Isha painted detail" }
     ],
     description: "A wearable work of art. Each saree is hand-painted by master artisans with botanical motifs that flow organically across the organza.",
     specifications: ["Pure silk organza", "Hand-painted", "Scalloped border", "Dry clean only"]
@@ -507,8 +507,8 @@ export const products: Product[] = [
     rating: 4.6,
     reviewCount: 62,
     images: [
-      { url: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=1200&q=80", alt: "Maya tote bag" },
-      { url: "https://images.unsplash.com/photo-1590874103328-eac38ef67685?auto=format&fit=crop&w=1200&q=80", alt: "Maya bag hardware" }
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Maya tote bag" },
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Maya bag hardware" }
     ],
     description: "A structured tote in vegetable-tanned leather with hand-stitched detailing. The gold hardware adds a touch of luxury to everyday carrying.",
     specifications: ["Vegetable-tanned leather", "Gold-plated hardware", "Interior zip pocket", "Leather care kit included"]
@@ -529,8 +529,8 @@ export const products: Product[] = [
     rating: 5.0,
     reviewCount: 15,
     images: [
-      { url: "https://images.unsplash.com/photo-1515562141589-67f0d727b750?auto=format&fit=crop&w=1200&q=80", alt: "Nila pearl necklace" },
-      { url: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&q=80", alt: "Nila clasp detail" }
+      { url: "/images/collection_jewelry_1785319899305.png", alt: "Nila pearl necklace" },
+      { url: "/images/collection_jewelry_1785319899305.png", alt: "Nila clasp detail" }
     ],
     description: "Investment-grade south sea pearls with a hand-set 18k gold clasp. Each pearl is individually selected for lustre and matching.",
     specifications: ["South sea pearls", "18k gold clasp", "Individually knotted", "Certificate included"]
@@ -551,8 +551,8 @@ export const products: Product[] = [
     rating: 4.5,
     reviewCount: 48,
     images: [
-      { url: "https://images.unsplash.com/photo-1611085583191-a3b181a88401?auto=format&fit=crop&w=1200&q=80", alt: "Avani silk scarf" },
-      { url: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1200&q=80", alt: "Avani scarf pattern" }
+      { url: "/images/collection_jewelry_1785319899305.png", alt: "Avani silk scarf" },
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Avani scarf pattern" }
     ],
     description: "A versatile mulberry silk scarf featuring an original botanical print. Hand-rolled edges and generous sizing make this a luxurious everyday accessory.",
     specifications: ["100% mulberry silk", "Original print", "Hand-rolled edges", "90cm x 90cm"]
@@ -573,8 +573,8 @@ export const products: Product[] = [
     rating: 4.9,
     reviewCount: 22,
     images: [
-      { url: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&q=80", alt: "Kiran bridal set" },
-      { url: "https://images.unsplash.com/photo-1515562141589-67f0d727b750?auto=format&fit=crop&w=1200&q=80", alt: "Kiran necklace detail" }
+      { url: "/images/collection_jewelry_1785319899305.png", alt: "Kiran bridal set" },
+      { url: "/images/collection_jewelry_1785319899305.png", alt: "Kiran necklace detail" }
     ],
     description: "A complete bridal jewelry set in kundan and pearls. Includes necklace, earrings, maang tikka, and bangles in a keepsake box.",
     specifications: ["Kundan stones", "Freshwater pearls", "Gold-plated brass", "Keepsake box included"]
@@ -595,8 +595,8 @@ export const products: Product[] = [
     rating: 4.6,
     reviewCount: 55,
     images: [
-      { url: "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1200&q=80", alt: "Trisha palazzo pants" },
-      { url: "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=1200&q=80", alt: "Trisha waist detail" }
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Trisha palazzo pants" },
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Trisha waist detail" }
     ],
     description: "High-waisted palazzo pants in flowing crepe that move like a dream. The wide-leg silhouette pairs beautifully with fitted tops and structured blazers.",
     specifications: ["Flowing crepe", "High-waisted", "Side zip", "Machine wash gentle"]
@@ -618,8 +618,8 @@ export const products: Product[] = [
     rating: 4.8,
     reviewCount: 39,
     images: [
-      { url: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=1200&q=80", alt: "Deepa lehenga set" },
-      { url: "https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=1200&q=80", alt: "Deepa embroidery detail" }
+      { url: "/images/collection_lehengas_1785319969542.png", alt: "Deepa lehenga set" },
+      { url: "/images/collection_sarees_1785319884762.png", alt: "Deepa embroidery detail" }
     ],
     description: "A stunning lehenga set with all-over thread embroidery in tonal shades. The flowing dupatta and structured blouse complete the festive silhouette.",
     specifications: ["Silk blend", "Thread embroidery", "Includes blouse and dupatta", "Dry clean only"]
@@ -640,8 +640,8 @@ export const products: Product[] = [
     rating: 4.7,
     reviewCount: 28,
     images: [
-      { url: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=1200&q=80", alt: "Gauri box clutch" },
-      { url: "https://images.unsplash.com/photo-1590874103328-eac38ef67685?auto=format&fit=crop&w=1200&q=80", alt: "Gauri clutch detail" }
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Gauri box clutch" },
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Gauri clutch detail" }
     ],
     description: "An evening essential in enamel and gold-tone metal. The structured box shape and chain strap make this the perfect companion for cocktail events.",
     specifications: ["Enamel body", "Gold-tone hardware", "Detachable chain strap", "Satin lining"]
@@ -662,8 +662,8 @@ export const products: Product[] = [
     rating: 4.8,
     reviewCount: 46,
     images: [
-      { url: "https://images.unsplash.com/photo-1515562141589-67f0d727b750?auto=format&fit=crop&w=1200&q=80", alt: "Meera jhumka earrings" },
-      { url: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&q=80", alt: "Meera earring detail" }
+      { url: "/images/collection_jewelry_1785319899305.png", alt: "Meera jhumka earrings" },
+      { url: "/images/collection_jewelry_1785319899305.png", alt: "Meera earring detail" }
     ],
     description: "Temple-inspired jhumkas with intricate gold work and cascading pearl drops. A statement piece that bridges heritage and contemporary style.",
     specifications: ["22k gold-plated", "Freshwater pearls", "Lever back closure", "Tarnish resistant"]
@@ -685,8 +685,8 @@ export const products: Product[] = [
     rating: 4.5,
     reviewCount: 33,
     images: [
-      { url: "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1200&q=80", alt: "Rhea drape blouse" },
-      { url: "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=1200&q=80", alt: "Rhea drape detail" }
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Rhea drape blouse" },
+      { url: "/images/ai_stylist_1785319983883.png", alt: "Rhea drape detail" }
     ],
     description: "An asymmetric drape blouse that adds contemporary edge to traditional draping. The silk blend fabric holds structure while allowing fluid movement.",
     specifications: ["Silk blend", "Asymmetric hem", "Back hook closure", "Machine wash gentle"]
@@ -696,12 +696,12 @@ export const products: Product[] = [
 export const featuredReviews = reviews;
 
 export const instagramPosts = [
-  { id: "ig-1", image: "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=600&q=80", likes: 1243 },
-  { id: "ig-2", image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=80", likes: 987 },
-  { id: "ig-3", image: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=600&q=80", likes: 1456 },
-  { id: "ig-4", image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=600&q=80", likes: 892 },
-  { id: "ig-5", image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=600&q=80", likes: 1105 },
-  { id: "ig-6", image: "https://images.unsplash.com/photo-1583391733981-849764b7f6f1?auto=format&fit=crop&w=600&q=80", likes: 1321 }
+  { id: "ig-1", image: "/images/ai_stylist_1785319983883.png", likes: 1243 },
+  { id: "ig-2", image: "/images/ai_stylist_1785319983883.png", likes: 987 },
+  { id: "ig-3", image: "/images/ai_stylist_1785319983883.png", likes: 1456 },
+  { id: "ig-4", image: "/images/ai_stylist_1785319983883.png", likes: 892 },
+  { id: "ig-5", image: "/images/ai_stylist_1785319983883.png", likes: 1105 },
+  { id: "ig-6", image: "/images/collection_sarees_1785319884762.png", likes: 1321 }
 ];
 
 export const testimonials = [
@@ -710,21 +710,21 @@ export const testimonials = [
     name: "Shreya Kapoor",
     role: "Fashion Editor, Vogue India",
     quote: "GRAND WOMEN'S COLLECTIONS understands the intersection of heritage craft and modern luxury better than most established houses.",
-    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&q=80"
+    avatar: "/images/ai_stylist_1785319983883.png"
   },
   {
     id: "test-2",
     name: "Anjali Mehta",
     role: "Stylist & Creative Director",
     quote: "Every piece feels considered. The attention to fabric, construction, and the unboxing experience puts GRAND in a league of its own.",
-    avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=150&q=80"
+    avatar: "/images/ai_stylist_1785319983883.png"
   },
   {
     id: "test-3",
     name: "Riya Banerjee",
     role: "Loyal Client",
     quote: "I've built half my wardrobe from GRAND. The AI stylist recommendations are scarily accurate — it knows my taste better than I do.",
-    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80"
+    avatar: "/images/ai_stylist_1785319983883.png"
   }
 ];
 

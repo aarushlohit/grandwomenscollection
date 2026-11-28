@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, DM_Sans } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
+import { AuthProvider } from "@/components/auth-provider";
 import { FloatingAssistant } from "@/components/site/floating-assistant";
 import { SITE_NAME, SITE_TAGLINE } from "@/lib/constants";
 import "./globals.css";
@@ -41,8 +42,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" suppressHydrationWarning>
       <body className={`${serif.variable} ${sans.variable} font-sans`}>
         <ThemeProvider>
-          {children}
-          <FloatingAssistant />
+          <AuthProvider>
+            {children}
+            <FloatingAssistant />
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>

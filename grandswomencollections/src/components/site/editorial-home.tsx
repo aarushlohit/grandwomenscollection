@@ -73,7 +73,7 @@ function BrandStory() {
 }
 
 function Collections() {
-  return <section className="bg-[#eee9de] py-[clamp(6rem,12vw,11rem)] dark:bg-[#201915]">
+  return <section className="bg-[#f7f4ed] py-[clamp(6rem,12vw,11rem)] dark:bg-[#171310]">
     <div className="mx-auto max-w-[1480px] px-5 md:px-8 xl:px-10">
       <motion.div {...reveal} className="flex flex-col justify-between gap-8 md:flex-row md:items-end"><div><Kicker>House collections</Kicker><h2 className="mt-6 max-w-[12ch] font-serif text-[clamp(4rem,8vw,8.5rem)] font-light leading-[0.82] tracking-[-0.045em]">South Indian elegance, <em>redefined.</em></h2></div><p className="max-w-sm text-base leading-7 text-[#716b63] dark:text-[#eee9de]/58">Three worlds of craft. Each shaped by provenance, occasion and the pleasure of dressing beautifully.</p></motion.div>
       <div className="mt-[clamp(4rem,8vw,7rem)] grid gap-5 md:grid-cols-12">

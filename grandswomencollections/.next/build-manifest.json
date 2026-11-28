@@ -1,20 +1,26 @@
 {
-  "polyfillFiles": [
-    "static/chunks/polyfills.js"
-  ],
-  "devFiles": [],
-  "ampDevFiles": [],
-  "lowPriorityFiles": [
-    "static/development/_buildManifest.js",
-    "static/development/_ssgManifest.js"
-  ],
-  "rootMainFiles": [
-    "static/chunks/webpack.js",
-    "static/chunks/main-app.js"
-  ],
-  "rootMainFilesTree": {},
   "pages": {
     "/_app": []
   },
+  "devFiles": [],
+  "ampDevFiles": [],
+  "polyfillFiles": [
+    "static/chunks/9dba8_next_dist_build_polyfills_polyfill-nomodule.js"
+  ],
+  "lowPriorityFiles": [
+    "static/development/_ssgManifest.js",
+    "static/development/_buildManifest.js"
+  ],
+  "rootMainFiles": [
+    "static/chunks/[turbopack]_browser_dev_hmr-client_hmr-client_ts_66f4b8aa._.js",
+    "static/chunks/9dba8_next_dist_compiled_react-dom_94788537._.js",
+    "static/chunks/9dba8_next_dist_compiled_next-devtools_index_d35fd5bc.js",
+    "static/chunks/9dba8_next_dist_compiled_3301b172._.js",
+    "static/chunks/9dba8_next_dist_client_4f1c79b7._.js",
+    "static/chunks/9dba8_next_dist_c40be46c._.js",
+    "static/chunks/9dba8_@swc_helpers_cjs_0e504abe._.js",
+    "static/chunks/grandwomenscollection_grandswomencollections_a0ff3932._.js",
+    "static/chunks/turbopack-grandwomenscollection_grandswomencollections_0054dac6._.js"
+  ],
   "ampFirstPages": []
 }

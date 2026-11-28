@@ -19,13 +19,13 @@ export function HeroSection() {
   return (
     <section ref={containerRef} className="relative min-h-[100svh] overflow-hidden">
       {/* Background Video */}
-      <div className="absolute inset-0 z-0 h-full w-full">
+      <div className="absolute inset-0 z-0 h-full w-full overflow-hidden">
         <video
           autoPlay
           muted
           loop
           playsInline
-          className="h-full w-full object-cover"
+          className="h-full w-full origin-top-left scale-[1.12] object-cover"
         >
           <source src="/videos/hero-bg.mp4" type="video/mp4" />
         </video>
@@ -59,7 +59,7 @@ export function HeroSection() {
             transition={{ duration: 0.8, delay: 0.8 }}
             className="text-balance mb-7 max-w-[12ch] font-serif text-[clamp(3.6rem,8.4vw,8.8rem)] font-light leading-[0.82] tracking-[-0.045em] text-white"
           >
-            Woven for the <span className="font-medium italic">moments</span> that become heirlooms.
+            Woven for the <span className="font-medium italic text-[#1a1714]">moments that</span> become heirlooms.
           </motion.h1>
 
           <motion.p

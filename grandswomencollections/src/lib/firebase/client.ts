@@ -16,6 +16,10 @@ const firebaseConfig = {
 
 const appCheckRegistry = globalThis as typeof globalThis & { __grandAppCheckInitialized?: boolean };
 
+export function isFirebaseConfigured(): boolean {
+  return Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
+}
+
 export function getFirebaseApp(): FirebaseApp {
   if (typeof window === "undefined") {
     throw new Error("Firebase web services are available in the browser only.");

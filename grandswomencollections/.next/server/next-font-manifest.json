@@ -1,1 +1,23 @@
-{"pages":{},"app":{"/home/aarush/Myoffice/Personal Projects/grandwomenscollection/grandswomencollections/src/app/layout":["static/media/7b89a4fd5e90ede0-s.p.woff2","static/media/13971731025ec697-s.p.woff2"]},"appUsingSizeAdjust":true,"pagesUsingSizeAdjust":false}
+{
+  "app": {
+    "[project]/grandwomenscollection/grandswomencollections/src/app/cart/page": [
+      "static/media/01e4147cff8141ee-s.p.7787e134.woff2",
+      "static/media/5c285b27cdda1fe8-s.p.a62025f2.woff2"
+    ],
+    "[project]/grandwomenscollection/grandswomencollections/src/app/category/[slug]/page": [
+      "static/media/01e4147cff8141ee-s.p.7787e134.woff2",
+      "static/media/5c285b27cdda1fe8-s.p.a62025f2.woff2"
+    ],
+    "[project]/grandwomenscollection/grandswomencollections/src/app/page": [
+      "static/media/01e4147cff8141ee-s.p.7787e134.woff2",
+      "static/media/5c285b27cdda1fe8-s.p.a62025f2.woff2"
+    ],
+    "[project]/grandwomenscollection/grandswomencollections/src/app/shop/page": [
+      "static/media/01e4147cff8141ee-s.p.7787e134.woff2",
+      "static/media/5c285b27cdda1fe8-s.p.a62025f2.woff2"
+    ]
+  },
+  "appUsingSizeAdjust": true,
+  "pages": {},
+  "pagesUsingSizeAdjust": false
+}

@@ -6,6 +6,7 @@ const nextConfig = {
   poweredByHeader: false,
   outputFileTracingRoot: path.join(process.cwd(), "../.."),
   images: {
+    unoptimized: process.env.NODE_ENV === "development",
     remotePatterns: [
       {
         protocol: "https",
@@ -30,7 +31,7 @@ const nextConfig = {
       "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://*.google.com https://*.gstatic.com https://api.razorpay.com",
       "frame-src https://api.razorpay.com https://checkout.razorpay.com https://www.google.com",
       "font-src 'self' data:",
-      "upgrade-insecure-requests",
+      ...(process.env.NODE_ENV === "production" ? ["upgrade-insecure-requests"] : []),
     ].join("; ");
     return [
       {
