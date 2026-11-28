@@ -19,10 +19,11 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
     <motion.article
       initial={{ opacity: 0, y: 30 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-50px" }}
+      viewport={{ once: true, amount: "some" }}
       transition={{ duration: 0.6, delay: index * 0.08 }}
+      className="h-full"
     >
-      <Link href={`/shop/${product.slug}`} className="group block">
+      <Link href={`/shop/${product.slug}`} className="group flex h-full flex-col">
         <div className="relative aspect-[3/4] overflow-hidden rounded-[18px] bg-[#eee9de] dark:bg-[#241b16]">
           <Image
             src={product.images[0].url}
@@ -63,7 +64,7 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
           </div>
         </div>
 
-        <div className="mt-4 space-y-1 px-0.5">
+        <div className="mt-4 flex flex-1 flex-col space-y-1 px-0.5">
           <p className="text-[8px] font-semibold uppercase tracking-[0.24em] text-[#b98a3d]">
             {product.category}
           </p>
@@ -73,7 +74,7 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
           <p className="text-xs text-ink/50 dark:text-cream/50 line-clamp-1 font-light">
             {product.subtitle}
           </p>
-          <div className="flex items-center justify-between pt-1">
+          <div className="mt-auto flex items-center justify-between pt-1">
             <div className="flex items-baseline gap-2">
               <p className="text-sm font-semibold text-ink dark:text-cream">
                 {formatCurrency(product.price)}

@@ -37,7 +37,7 @@ export default function ShopPage() {
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.38em] text-gold-light">The Grand edit · 2026</p>
               <h1 className="mt-5 max-w-4xl font-serif text-[clamp(4.5rem,11vw,10rem)] font-light leading-[0.76] tracking-[-0.05em] text-[#f7f4ed]">The Grand<br /><em className="font-light">wardrobe.</em></h1>
-              <p className="mt-7 max-w-md text-sm leading-6 text-[#f7f4ed]/78 md:text-base">Pure silks, considered tailoring and ceremonial pieces selected for modern Indian wardrobes.</p>
+              <p className="mt-7 max-w-md text-sm leading-6 text-[#f7f4ed]/85 md:text-base">Pure silks, considered tailoring and ceremonial pieces selected for modern Indian wardrobes.</p>
             </div>
           </div>
         </section>
@@ -54,7 +54,7 @@ export default function ShopPage() {
               </div>
             </aside>
 
-            <div>
+            <div className="min-w-0">
               <div className="border-b border-[#171310]/12 pb-6">
                 <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
                   <div className="relative w-full max-w-2xl">
@@ -65,15 +65,15 @@ export default function ShopPage() {
                   </div>
                   <div className="flex items-center justify-between gap-3">
                     <button onClick={() => setFiltersOpen((open) => !open)} className="flex min-h-11 items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] lg:hidden"><SlidersHorizontal className="h-4 w-4" /> Filter</button>
-                    <div className="relative">
-                      <select value={sortBy} onChange={(event) => setSortBy(event.target.value)} aria-label="Sort products" className="min-h-11 appearance-none bg-transparent pl-3 pr-8 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#171310] outline-none">
+                    <div className="relative shrink-0">
+                      <select value={sortBy} onChange={(event) => setSortBy(event.target.value)} aria-label="Sort products" style={{ WebkitAppearance: "none", MozAppearance: "none", appearance: "none" }} className="min-h-11 appearance-none bg-transparent pl-3 pr-8 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#171310] outline-none">
                         {sortOptions.map((option) => <option key={option}>{option}</option>)}
                       </select>
                       <ChevronDown className="pointer-events-none absolute right-1 top-1/2 h-3.5 w-3.5 -translate-y-1/2" />
                     </div>
                   </div>
                 </div>
-                {filtersOpen && <div className="mt-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">{[null, ...categories].map((category) => <button key={category?.id ?? "all"} onClick={() => { setSelectedCategory(category?.slug ?? null); setFiltersOpen(false); }} className={`min-h-11 shrink-0 rounded-full border px-4 text-[10px] uppercase tracking-[0.12em] ${selectedCategory === category?.slug ? "border-[#241b16] bg-[#241b16] text-[#f7f4ed]" : "border-[#171310]/12"}`}>{category?.title ?? "All"}</button>)}</div>}
+                {filtersOpen && <div className="mt-5 flex flex-wrap gap-2 pb-1 lg:hidden">{[null, ...categories].map((category) => <button key={category?.id ?? "all"} onClick={() => { setSelectedCategory(category?.slug ?? null); setFiltersOpen(false); }} className={`min-h-11 shrink-0 rounded-full border px-4 text-[10px] uppercase tracking-[0.12em] ${selectedCategory === category?.slug ? "border-[#241b16] bg-[#241b16] text-[#f7f4ed]" : "border-[#171310]/12"}`}>{category?.title ?? "All"}</button>)}</div>}
                 <div className="mt-5 flex items-center justify-between"><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#716b63]">{filtered.length} considered pieces</p>{selectedCategory && <button onClick={() => setSelectedCategory(null)} className="text-[10px] uppercase tracking-[0.14em] underline underline-offset-4">Clear filter</button>}</div>
               </div>
 

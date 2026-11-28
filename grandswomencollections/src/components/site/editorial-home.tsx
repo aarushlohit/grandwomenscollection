@@ -10,7 +10,7 @@ import { categories, products } from "@/lib/data/catalog";
 const reveal = {
   initial: { opacity: 0, transform: "translateY(28px)" },
   whileInView: { opacity: 1, transform: "translateY(0)" },
-  viewport: { once: true, margin: "-12%" },
+  viewport: { once: true, amount: "some" as const },
   transition: { duration: 0.78, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] }
 };
 
@@ -104,7 +104,7 @@ function Trending() {
 function FeaturedEdit() {
   return <section className="p-3 sm:p-5 md:p-8"><motion.div {...reveal} className="group relative min-h-[78svh] overflow-hidden rounded-[24px]">
     <Image src="/images/collection_lehengas_1785319969542.png" alt="The Grand bridal edit" fill className="object-cover transition-transform duration-[1400ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.025]" sizes="100vw" />
-    <div className="absolute inset-0 bg-gradient-to-r from-[#171310]/72 via-[#171310]/22 to-transparent" />
+    <div className="absolute inset-0 bg-gradient-to-t from-[#171310]/85 via-[#171310]/35 to-transparent md:bg-gradient-to-r md:from-[#171310]/72 md:via-[#171310]/22 md:to-transparent" />
     <div className="relative flex min-h-[78svh] items-end px-6 py-12 text-[#f7f4ed] sm:px-10 md:px-[7vw] md:py-[7vw]"><div className="max-w-[720px]"><Kicker light>The Bridal Edit</Kicker><h2 className="mt-6 font-serif text-[clamp(4rem,8vw,8rem)] font-light leading-[0.83] tracking-[-0.045em]">Pieces made for the moments <em>you&apos;ll remember.</em></h2><Link href="/collections/heritage-series" className="mt-9 inline-flex min-h-12 items-center gap-3 rounded-full border border-white/35 bg-white/10 px-6 text-[9px] font-semibold uppercase tracking-[0.2em] backdrop-blur-lg transition-colors duration-200 hover:bg-[#f7f4ed] hover:text-[#171310]">Discover the edit <ArrowRight className="h-4 w-4" /></Link></div></div>
   </motion.div></section>;
 }
@@ -138,7 +138,7 @@ function GrandLetter() {
 function Kicker({ children, light = false }: { children: React.ReactNode; light?: boolean }) { return <p className={`text-[9px] font-semibold uppercase tracking-[0.32em] ${light ? "text-[#dec89f]" : "text-[#b98a3d]"}`}>{children}</p>; }
 
 function EditorialImageLink({ title, note, image, href, aspect, compact = false }: { title: string; note?: string; image: string; href: string; aspect: string; compact?: boolean }) {
-  return <Link href={href} className={`group relative block overflow-hidden rounded-[24px] ${aspect}`}><Image src={image} alt={title} fill className="object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.035]" sizes="(max-width:768px) 94vw, 50vw" /><div className="absolute inset-0 bg-gradient-to-t from-[#171310]/72 via-transparent to-transparent" /><div className={`absolute inset-x-0 bottom-0 text-[#f7f4ed] transition-transform duration-300 ease-[cubic-bezier(.23,1,.32,1)] group-hover:-translate-y-1 ${compact ? "p-5 md:p-6" : "p-6 md:p-8"}`}>{note && <p className="text-[8px] font-semibold uppercase tracking-[0.22em] text-[#dec89f]">{note}</p>}<div className={`${note ? "mt-2" : ""} flex items-end justify-between gap-4`}><h3 className={`${compact ? "text-[clamp(1.8rem,3vw,3rem)]" : "text-[clamp(2.2rem,4vw,4.5rem)]"} max-w-[12ch] font-serif font-light leading-[0.92] tracking-[-0.025em]`}>{title}</h3><ArrowDownRight className="h-5 w-5 shrink-0 opacity-60 transition-opacity group-hover:opacity-100" /></div></div></Link>;
+  return <Link href={href} className={`group relative block overflow-hidden rounded-[24px] ${aspect}`}><Image src={image} alt={title} fill className="object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.035]" sizes="(max-width:768px) 94vw, 50vw" /><div className="absolute inset-0 bg-gradient-to-t from-[#171310]/85 via-[#171310]/25 to-transparent md:from-[#171310]/72 md:via-transparent" /><div className={`absolute inset-x-0 bottom-0 text-[#f7f4ed] transition-transform duration-300 ease-[cubic-bezier(.23,1,.32,1)] group-hover:-translate-y-1 ${compact ? "p-5 md:p-6" : "p-6 md:p-8"}`}>{note && <p className="text-[8px] font-semibold uppercase tracking-[0.22em] text-[#dec89f]">{note}</p>}<div className={`${note ? "mt-2" : ""} flex items-end justify-between gap-4`}><h3 className={`${compact ? "text-[clamp(1.8rem,3vw,3rem)]" : "text-[clamp(2.2rem,4vw,4.5rem)]"} max-w-[12ch] font-serif font-light leading-[0.92] tracking-[-0.025em]`}>{title}</h3><ArrowDownRight className="h-5 w-5 shrink-0 opacity-60 transition-opacity group-hover:opacity-100" /></div></div></Link>;
 }
 
 function CraftImage({ src, alt, aspect, label }: { src: string; alt: string; aspect: string; label: string }) { return <figure><div className={`relative overflow-hidden rounded-[18px] ${aspect}`}><Image src={src} alt={alt} fill className="object-cover" sizes="50vw" /></div><figcaption className="mt-3 text-[8px] font-semibold uppercase tracking-[0.22em] text-[#eee9de]/45">{label}</figcaption></figure>; }

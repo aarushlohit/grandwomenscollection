@@ -20,13 +20,13 @@ export default function CategorySlugPage({ params }: { params: Promise<{ slug: s
           <div className="container relative z-10 py-12 text-center">
             <p className="text-[11px] uppercase tracking-[0.4em] text-gold">Category</p>
             <h1 className="mt-4 font-serif text-editorial text-cream">{category?.title ?? "Category"}</h1>
-            <p className="mx-auto mt-4 max-w-md text-[15px] text-cream/50">{category?.description}</p>
+            <p className="mx-auto mt-4 max-w-md text-[15px] text-[#f7f4ed]/80">{category?.description}</p>
           </div>
         </section>
 
         <section className="container py-16">
           {categoryProducts.length > 0 ? (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
               {categoryProducts.map((product, i) => (
                 <ProductCard key={product.id} product={product} index={i} />
               ))}
