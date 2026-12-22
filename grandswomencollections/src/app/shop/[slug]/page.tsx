@@ -6,22 +6,24 @@ import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
 import { ProductCard } from "@/components/site/product-card";
 import { AddToCartButton } from "./add-to-cart-button";
-import { products } from "@/lib/data/catalog";
+import { readCatalog } from "@/lib/server/catalog-store";
 import { formatCurrency } from "@/lib/utils";
 
-export async function generateStaticParams() { return products.map((product) => ({ slug: product.slug })); }
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const product = products.find((item) => item.slug === slug);
+  const { products } = await readCatalog();
+  const product = products.find((item) => item.slug === slug && item.status !== "draft");
   return product ? { title: product.title, description: product.description } : { title: "Product Not Found" };
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const product = products.find((item) => item.slug === slug);
+  const { products } = await readCatalog();
+  const product = products.find((item) => item.slug === slug && item.status !== "draft");
   if (!product) notFound();
-  const related = products.filter((item) => item.id !== product.id && (item.category === product.category || item.collection === product.collection)).slice(0, 4);
+  const related = products.filter((item) => item.id !== product.id && item.status !== "draft" && (item.category === product.category || item.collection === product.collection)).slice(0, 4);
   const discount = product.compareAtPrice ? Math.round(((product.compareAtPrice - product.price) / product.compareAtPrice) * 100) : 0;
 
   return <><SiteHeader /><main className="min-h-screen bg-[#f7f4ed] pt-28 text-[#171310] dark:bg-[#171310] dark:text-[#f7f4ed]">

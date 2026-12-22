@@ -29,6 +29,8 @@ export interface Product {
   sizes: ProductSize[];
   stock: number;
   featured: boolean;
+  status?: "published" | "draft";
+  createdAt?: string;
   rating: number;
   reviewCount: number;
   images: ProductImage[];

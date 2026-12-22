@@ -6,11 +6,12 @@ import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
 import { ProductCard } from "@/components/site/product-card";
-import { products, categories } from "@/lib/data/catalog";
+import { useCatalog } from "@/components/catalog-provider";
 
 const sortOptions = ["Featured", "Price: Low to High", "Price: High to Low", "Newest", "Best Rated"];
 
 export default function ShopPage() {
+  const { products, categories } = useCatalog();
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState("Featured");

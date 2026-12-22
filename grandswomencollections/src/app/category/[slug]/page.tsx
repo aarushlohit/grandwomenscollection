@@ -5,10 +5,11 @@ import { use } from "react";
 import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
 import { ProductCard } from "@/components/site/product-card";
-import { products, categories } from "@/lib/data/catalog";
+import { useCatalog } from "@/components/catalog-provider";
 
 export default function CategorySlugPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
+  const { products, categories } = useCatalog();
   const category = categories.find((c) => c.slug === slug);
   const categoryProducts = products.filter((p) => p.category === slug);
 

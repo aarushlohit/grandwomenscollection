@@ -5,7 +5,8 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowDownRight, ArrowRight } from "lucide-react";
 import { ProductCard } from "@/components/site/product-card";
-import { categories, products } from "@/lib/data/catalog";
+import { categories } from "@/lib/data/catalog";
+import { useCatalog } from "@/components/catalog-provider";
 
 const reveal = {
   initial: { opacity: 0, transform: "translateY(28px)" },
@@ -94,6 +95,7 @@ function LegacyGrid() {
 }
 
 function Trending() {
+  const { products } = useCatalog();
   return <section className="border-y border-[#281e16]/10 py-[clamp(6rem,12vw,10rem)] dark:border-white/10"><div className="mx-auto max-w-[1480px] px-5 md:px-8 xl:px-10">
     <motion.div {...reveal} className="flex items-end justify-between"><div><Kicker>Curated for you</Kicker><h2 className="mt-5 font-serif text-[clamp(4rem,7vw,7rem)] font-light leading-none tracking-[-0.045em]">Trending now.</h2></div><Link href="/shop" className="hidden min-h-12 items-center gap-3 text-[9px] font-semibold uppercase tracking-[0.2em] md:flex">View all pieces <ArrowRight className="h-4 w-4" /></Link></motion.div>
     <div className="mt-14 grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 md:grid-cols-4 xl:gap-x-7">{products.slice(0, 4).map((product, index) => <ProductCard key={product.id} product={product} index={index} />)}</div>

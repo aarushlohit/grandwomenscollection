@@ -7,10 +7,11 @@ import { ArrowRight, ShieldCheck, Trash2 } from "lucide-react";
 import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
 import { useCartStore } from "@/store/use-cart-store";
-import { products } from "@/lib/data/catalog";
+import { useCatalog } from "@/components/catalog-provider";
 import { formatCurrency } from "@/lib/utils";
 
 export default function CartPage() {
+  const { products } = useCatalog();
   const { items, removeItem } = useCartStore();
   const [coupon, setCoupon] = useState("");
   const cartItems = items.map((item) => ({ ...item, product: products.find((product) => product.id === item.productId) })).filter((item) => item.product);

@@ -1,0 +1,161 @@
+import crypto from "node:crypto";
+import { NextResponse } from "next/server";
+import { requireAdminApi } from "@/lib/server/admin-auth";
+import { readCatalog, saveUploadedImage, slugify, writeCatalog } from "@/lib/server/catalog-store";
+import type { Product, ProductImage } from "@/types";
+
+export const dynamic = "force-dynamic";
+
+function isValidImageUrl(url: string): boolean {
+  if (url.startsWith("/api/uploads/") || url.startsWith("/images/")) return true;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+export async function GET() {
+  const unauthorized = await requireAdminApi();
+  if (unauthorized) return unauthorized;
+
+  const catalog = await readCatalog();
+  return NextResponse.json(
+    { products: catalog.products },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+export async function POST(request: Request) {
+  const unauthorized = await requireAdminApi();
+  if (unauthorized) return unauthorized;
+
+  try {
+    const contentType = request.headers.get("content-type") ?? "";
+    let rawName = "";
+    let rawCategory = "";
+    let rawPrice = NaN;
+    let rawCompareAtPrice: number | undefined;
+    let featured = false;
+    let status: "published" | "draft" = "published";
+    let images: ProductImage[] = [];
+
+    if (contentType.includes("application/json")) {
+      const body = (await request.json()) as {
+        name?: string;
+        category?: string;
+        price?: number | string;
+        compareAtPrice?: number | string | null;
+        featured?: boolean;
+        status?: string;
+        images?: Array<{ url?: string; alt?: string }>;
+      };
+      rawName = String(body.name ?? "").trim();
+      rawCategory = String(body.category ?? "").trim();
+      rawPrice = Number(body.price);
+      if (body.compareAtPrice !== undefined && body.compareAtPrice !== null && String(body.compareAtPrice).trim() !== "") {
+        const parsedCompare = Number(body.compareAtPrice);
+        if (!Number.isFinite(parsedCompare) || parsedCompare < 0) {
+          return NextResponse.json({ error: "Original price must be a valid number." }, { status: 400 });
+        }
+        rawCompareAtPrice = Math.round(parsedCompare);
+      }
+      featured = Boolean(body.featured);
+      status = body.status === "draft" ? "draft" : "published";
+      if (Array.isArray(body.images)) {
+        images = body.images
+          .map((img) => ({
+            url: typeof img?.url === "string" ? img.url.trim() : "",
+            alt: typeof img?.alt === "string" && img.alt.trim() ? img.alt.trim() : rawName,
+          }))
+          .filter((img) => img.url && isValidImageUrl(img.url));
+      }
+    } else {
+      const formData = await request.formData();
+      rawName = String(formData.get("name") ?? "").trim();
+      rawCategory = String(formData.get("category") ?? "").trim();
+      rawPrice = Number(formData.get("price"));
+      const compareEntry = String(formData.get("compareAtPrice") ?? "").trim();
+      if (compareEntry !== "") {
+        const parsedCompare = Number(compareEntry);
+        if (Number.isFinite(parsedCompare) && parsedCompare > 0) {
+          rawCompareAtPrice = Math.round(parsedCompare);
+        }
+      }
+      featured = String(formData.get("featured") ?? "false") === "true";
+      status = String(formData.get("status") ?? "published") === "draft" ? "draft" : "published";
+
+      const imageFiles = formData
+        .getAll("images")
+        .concat(formData.getAll("image"))
+        .filter((entry): entry is File => entry instanceof File && entry.size > 0);
+      for (const file of imageFiles) {
+        const url = await saveUploadedImage(file);
+        images.push({ url, alt: rawName });
+      }
+    }
+
+    if (!rawName || rawName.length < 2) {
+      return NextResponse.json({ error: "Please enter a saree name (at least 2 characters)." }, { status: 400 });
+    }
+    if (!rawCategory) {
+      return NextResponse.json({ error: "Please select a category." }, { status: 400 });
+    }
+    if (!Number.isFinite(rawPrice) || rawPrice <= 0) {
+      return NextResponse.json({ error: "Please enter a valid selling price greater than 0." }, { status: 400 });
+    }
+    if (images.length === 0) {
+      return NextResponse.json({ error: "Please upload at least one saree image." }, { status: 400 });
+    }
+
+    const catalog = await readCatalog();
+    const categoryObj = catalog.categories.find((cat) => cat.slug === rawCategory);
+    if (!categoryObj) {
+      return NextResponse.json({ error: "Selected category does not exist. Please pick a valid category." }, { status: 400 });
+    }
+
+    const baseSlug = slugify(rawName) || "saree";
+    let uniqueSlug = baseSlug;
+    let counter = 2;
+    while (catalog.products.some((p) => p.slug === uniqueSlug)) {
+      uniqueSlug = `${baseSlug}-${counter}`;
+      counter += 1;
+    }
+
+    const sellingPrice = Math.round(rawPrice);
+    const compareAtPrice =
+      rawCompareAtPrice && rawCompareAtPrice > sellingPrice ? rawCompareAtPrice : undefined;
+
+    const product: Product = {
+      id: `prd-${crypto.randomUUID().slice(0, 8)}`,
+      slug: uniqueSlug,
+      title: rawName,
+      subtitle: categoryObj.title,
+      price: sellingPrice,
+      ...(compareAtPrice ? { compareAtPrice } : {}),
+      category: rawCategory,
+      collection: "heritage-series",
+      tags: [rawCategory, "saree"],
+      colors: ["Gold"],
+      sizes: ["Free Size"],
+      stock: 10,
+      featured,
+      status,
+      createdAt: new Date().toISOString(),
+      rating: 5.0,
+      reviewCount: 0,
+      images,
+      description: `${rawName} — curated from Grand Women's Collections.`,
+      specifications: ["Quality verified", "Pan-India insured delivery"],
+    };
+
+    catalog.products.unshift(product);
+    await writeCatalog(catalog);
+
+    return NextResponse.json({ product }, { status: 201 });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to save saree.";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}

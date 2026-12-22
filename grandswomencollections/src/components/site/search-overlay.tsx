@@ -5,9 +5,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, Search, X } from "lucide-react";
-import { categories, products } from "@/lib/data/catalog";
+import { useCatalog } from "@/components/catalog-provider";
 
 export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { products, categories } = useCatalog();
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -29,7 +30,7 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
     const normalized = query.trim().toLowerCase();
     if (!normalized) return products.filter((product) => product.featured).slice(0, 4);
     return products.filter((product) => [product.title, product.subtitle, product.category, ...product.tags].some((value) => value.toLowerCase().includes(normalized))).slice(0, 8);
-  }, [query]);
+  }, [query, products]);
 
   return (
     <AnimatePresence>
