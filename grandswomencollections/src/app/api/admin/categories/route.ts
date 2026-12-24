@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { requireAdminApi } from "@/lib/server/admin-auth";
+import { getAdminSession, requireAdminApi } from "@/lib/server/admin-auth";
+import { recordAuditEvent } from "@/lib/server/audit-log";
 import { readCatalog, slugify, writeCatalog } from "@/lib/server/catalog-store";
 import type { Category } from "@/types";
 
@@ -19,7 +20,15 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const unauthorized = await requireAdminApi();
-  if (unauthorized) return unauthorized;
+  if (unauthorized) {
+    await recordAuditEvent({
+      request,
+      action: "category.create",
+      resource: "/api/admin/categories",
+      outcome: "denied",
+    });
+    return unauthorized;
+  }
 
   try {
     const body = (await request.json()) as { name?: string };
@@ -54,6 +63,16 @@ export async function POST(request: Request) {
 
     catalog.categories.push(category);
     await writeCatalog(catalog);
+
+    const session = await getAdminSession();
+    await recordAuditEvent({
+      request,
+      actorEmail: session?.email,
+      role: session?.role,
+      action: "category.create",
+      resource: `/api/admin/categories/${category.id}`,
+      outcome: "success",
+    });
 
     return NextResponse.json({ category }, { status: 201 });
   } catch {

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireAdminApi } from "@/lib/server/admin-auth";
+import { getAdminSession, requireAdminApi } from "@/lib/server/admin-auth";
+import { recordAuditEvent } from "@/lib/server/audit-log";
 import { readCatalog, writeCatalog } from "@/lib/server/catalog-store";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +10,15 @@ export async function PUT(
   context: { params: Promise<{ id: string }> },
 ) {
   const unauthorized = await requireAdminApi();
-  if (unauthorized) return unauthorized;
+  if (unauthorized) {
+    await recordAuditEvent({
+      request,
+      action: "category.update",
+      resource: "/api/admin/categories/[id]",
+      outcome: "denied",
+    });
+    return unauthorized;
+  }
 
   const { id } = await context.params;
   try {
@@ -41,6 +50,16 @@ export async function PUT(
     };
     await writeCatalog(catalog);
 
+    const session = await getAdminSession();
+    await recordAuditEvent({
+      request,
+      actorEmail: session?.email,
+      role: session?.role,
+      action: "category.update",
+      resource: `/api/admin/categories/${id}`,
+      outcome: "success",
+    });
+
     return NextResponse.json({ category: catalog.categories[index] });
   } catch {
     return NextResponse.json({ error: "Failed to rename category." }, { status: 400 });
@@ -48,11 +67,19 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
   const unauthorized = await requireAdminApi();
-  if (unauthorized) return unauthorized;
+  if (unauthorized) {
+    await recordAuditEvent({
+      request,
+      action: "category.delete",
+      resource: "/api/admin/categories/[id]",
+      outcome: "denied",
+    });
+    return unauthorized;
+  }
 
   const { id } = await context.params;
   try {
@@ -75,6 +102,16 @@ export async function DELETE(
 
     catalog.categories.splice(index, 1);
     await writeCatalog(catalog);
+
+    const session = await getAdminSession();
+    await recordAuditEvent({
+      request,
+      actorEmail: session?.email,
+      role: session?.role,
+      action: "category.delete",
+      resource: `/api/admin/categories/${id}`,
+      outcome: "success",
+    });
 
     return NextResponse.json({ deletedId: id });
   } catch {

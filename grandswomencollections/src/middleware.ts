@@ -4,6 +4,7 @@ import type { NextRequest } from "next/server";
 const HONEYPOT_PATHS = ["/admin-login", "/api/private", "/api/internal/auth"];
 const ADMIN_COOKIE_NAME = "grand_admin_session";
 const ADMIN_ROLES = new Set(["super_admin", "admin"]);
+const SESSION_IDLE_TIMEOUT_MS = 2 * 60 * 60 * 1000; // 2 hours
 
 function applySecurityHeaders(response: NextResponse, pathname: string): NextResponse {
   response.headers.set("X-Grand-Security", "active");
@@ -14,6 +15,27 @@ function applySecurityHeaders(response: NextResponse, pathname: string): NextRes
     response.headers.set("X-Honeypot-Triggered", "1");
   }
   return response;
+}
+
+function getClientIp(request: NextRequest): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  return request.headers.get("x-real-ip")?.trim() || "";
+}
+
+function isIpAllowed(request: NextRequest): boolean {
+  const raw = process.env.ADMIN_IP_ALLOWLIST?.trim();
+  if (!raw) return true;
+  const allowlist = raw
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  if (allowlist.length === 0) return true;
+  const clientIp = getClientIp(request);
+  return Boolean(clientIp && allowlist.includes(clientIp));
 }
 
 function base64UrlToUint8Array(base64Url: string): Uint8Array {
@@ -41,6 +63,7 @@ async function hasValidAdminSession(token: string | undefined): Promise<boolean>
   const secret = process.env.ADMIN_SESSION_SECRET;
   if (!secret || secret.length < 16) return false;
 
+  const expectedVersion = process.env.ADMIN_SESSION_KEY_VERSION?.trim() || "1";
   const parts = token.split(".");
   if (parts.length !== 2) return false;
   const [payloadB64, sigB64] = parts;
@@ -69,18 +92,34 @@ async function hasValidAdminSession(token: string | undefined): Promise<boolean>
       email?: unknown;
       role?: unknown;
       exp?: unknown;
+      lastActive?: unknown;
+      iat?: unknown;
       nonce?: unknown;
+      v?: unknown;
     };
 
+    const now = Date.now();
     if (
       typeof payload.email !== "string" ||
       typeof payload.role !== "string" ||
       !ADMIN_ROLES.has(payload.role) ||
       typeof payload.exp !== "number" ||
       !Number.isFinite(payload.exp) ||
-      Date.now() > payload.exp ||
-      typeof payload.nonce !== "string"
+      now > payload.exp ||
+      typeof payload.nonce !== "string" ||
+      typeof payload.v !== "string" ||
+      payload.v !== expectedVersion
     ) {
+      return false;
+    }
+
+    const lastActive =
+      typeof payload.lastActive === "number"
+        ? payload.lastActive
+        : typeof payload.iat === "number"
+          ? payload.iat
+          : now;
+    if (now - lastActive > SESSION_IDLE_TIMEOUT_MS) {
       return false;
     }
 
@@ -94,15 +133,20 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    if (!isIpAllowed(request)) {
+      return applySecurityHeaders(
+        NextResponse.rewrite(new URL("/__not-found", request.url), { status: 404 }),
+        pathname,
+      );
+    }
+
     const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
     const allowed = await hasValidAdminSession(token);
     if (!allowed) {
-      // Return 404 so unauthenticated scanners cannot discover the admin dashboard URL.
-      const notFoundResponse = NextResponse.rewrite(
-        new URL("/__not-found", request.url),
-        { status: 404 },
+      return applySecurityHeaders(
+        NextResponse.rewrite(new URL("/__not-found", request.url), { status: 404 }),
+        pathname,
       );
-      return applySecurityHeaders(notFoundResponse, pathname);
     }
   }
 

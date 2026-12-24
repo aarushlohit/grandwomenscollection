@@ -64,6 +64,20 @@ jobs:
           npm audit --prefix functions --omit=dev --audit-level=high
           npm audit --prefix honeypot --omit=dev --audit-level=high
 
+      - name: Generate CycloneDX SBOMs
+        run: |
+          mkdir -p sbom
+          npm sbom --omit=dev --sbom-format=cyclonedx > sbom/root-sbom.cdx.json
+          npm sbom --prefix functions --omit=dev --sbom-format=cyclonedx > sbom/functions-sbom.cdx.json
+          npm sbom --prefix honeypot --omit=dev --sbom-format=cyclonedx > sbom/honeypot-sbom.cdx.json
+
+      - name: Upload SBOM artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cyclonedx-sbom
+          path: sbom/
+          retention-days: 90
+
   deploy:
     if: github.event_name == 'push'
     needs: verify

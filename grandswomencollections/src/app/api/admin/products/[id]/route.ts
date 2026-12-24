@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireAdminApi } from "@/lib/server/admin-auth";
+import { getAdminSession, requireAdminApi } from "@/lib/server/admin-auth";
+import { recordAuditEvent } from "@/lib/server/audit-log";
 import {
   deleteUploadedImageIfManaged,
   readCatalog,
@@ -26,7 +27,15 @@ export async function PUT(
   context: { params: Promise<{ id: string }> },
 ) {
   const unauthorized = await requireAdminApi();
-  if (unauthorized) return unauthorized;
+  if (unauthorized) {
+    await recordAuditEvent({
+      request,
+      action: "product.update",
+      resource: "/api/admin/products/[id]",
+      outcome: "denied",
+    });
+    return unauthorized;
+  }
 
   const { id } = await context.params;
   try {
@@ -138,6 +147,16 @@ export async function PUT(
     catalog.products[index] = updated;
     await writeCatalog(catalog);
 
+    const session = await getAdminSession();
+    await recordAuditEvent({
+      request,
+      actorEmail: session?.email,
+      role: session?.role,
+      action: "product.update",
+      resource: `/api/admin/products/${id}`,
+      outcome: "success",
+    });
+
     // Clean up any managed images that were removed from this product
     const stillUsedUrls = new Set(
       catalog.products.flatMap((p) => p.images.map((i) => i.url)),
@@ -156,11 +175,19 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
   const unauthorized = await requireAdminApi();
-  if (unauthorized) return unauthorized;
+  if (unauthorized) {
+    await recordAuditEvent({
+      request,
+      action: "product.delete",
+      resource: "/api/admin/products/[id]",
+      outcome: "denied",
+    });
+    return unauthorized;
+  }
 
   const { id } = await context.params;
   try {
@@ -172,6 +199,16 @@ export async function DELETE(
 
     const [removed] = catalog.products.splice(index, 1);
     await writeCatalog(catalog);
+
+    const session = await getAdminSession();
+    await recordAuditEvent({
+      request,
+      actorEmail: session?.email,
+      role: session?.role,
+      action: "product.delete",
+      resource: `/api/admin/products/${id}`,
+      outcome: "success",
+    });
 
     const stillUsedUrls = new Set(
       catalog.products.flatMap((p) => p.images.map((i) => i.url)),

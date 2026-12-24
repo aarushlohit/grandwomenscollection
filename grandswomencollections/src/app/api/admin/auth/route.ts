@@ -2,52 +2,20 @@ import { NextResponse } from "next/server";
 import {
   clearAdminSessionCookie,
   getAdminSession,
+  isMfaRequired,
   setAdminSessionCookie,
   verifyAdminCredentials,
 } from "@/lib/server/admin-auth";
+import { recordAuditEvent } from "@/lib/server/audit-log";
+import {
+  checkRateLimit,
+  clearRateLimit,
+  getClientIp,
+  hashIdentifier,
+  recordRateLimitFailure,
+} from "@/lib/server/rate-limit";
 
 export const dynamic = "force-dynamic";
-
-const MAX_FAILED_ATTEMPTS = 8;
-const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
-const failedAttempts = new Map<string, { count: number; resetAt: number }>();
-
-function getClientKey(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp;
-  return "local";
-}
-
-function checkRateLimit(clientKey: string): { allowed: boolean; retryAfterSec?: number } {
-  const now = Date.now();
-  const entry = failedAttempts.get(clientKey);
-  if (!entry || now >= entry.resetAt) {
-    failedAttempts.delete(clientKey);
-    return { allowed: true };
-  }
-  if (entry.count >= MAX_FAILED_ATTEMPTS) {
-    return {
-      allowed: false,
-      retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)),
-    };
-  }
-  return { allowed: true };
-}
-
-function recordFailedAttempt(clientKey: string): void {
-  const now = Date.now();
-  const entry = failedAttempts.get(clientKey);
-  if (!entry || now >= entry.resetAt) {
-    failedAttempts.set(clientKey, { count: 1, resetAt: now + WINDOW_MS });
-  } else {
-    entry.count += 1;
-  }
-}
 
 function isSameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
@@ -65,13 +33,14 @@ export async function GET() {
   const session = await getAdminSession();
   if (!session) {
     return NextResponse.json(
-      { authenticated: false },
+      { authenticated: false, mfaRequired: isMfaRequired() },
       { headers: { "Cache-Control": "no-store" } },
     );
   }
   return NextResponse.json(
     {
       authenticated: true,
+      mfaRequired: isMfaRequired(),
       user: {
         email: session.email,
         role: session.role,
@@ -83,15 +52,51 @@ export async function GET() {
 
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) {
+    await recordAuditEvent({
+      request,
+      action: "admin.auth.csrf_blocked",
+      resource: "/api/admin/auth",
+      outcome: "denied",
+    });
     return NextResponse.json(
       { error: "Forbidden cross-origin request." },
       { status: 403, headers: { "Cache-Control": "no-store" } },
     );
   }
 
-  const clientKey = getClientKey(request);
-  const limit = checkRateLimit(clientKey);
+  let email = "";
+  let password = "";
+  let totp = "";
+  try {
+    const body = (await request.json()) as {
+      email?: string;
+      password?: string;
+      totp?: string;
+    };
+    email = typeof body?.email === "string" ? body.email : "";
+    password = typeof body?.password === "string" ? body.password : "";
+    totp = typeof body?.totp === "string" ? body.totp : "";
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid login request." },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  const ipKey = `ip:${hashIdentifier(getClientIp(request))}`;
+  const acctKey = `acct:${hashIdentifier(email || "empty")}`;
+  const limitKeys = [ipKey, acctKey];
+
+  const limit = await checkRateLimit(limitKeys);
   if (!limit.allowed) {
+    await recordAuditEvent({
+      request,
+      actorEmail: email ? `sha256:${hashIdentifier(email)}` : "anonymous",
+      action: "admin.auth.rate_limited",
+      resource: "/api/admin/auth",
+      outcome: "denied",
+      details: { retryAfterSec: limit.retryAfterSec ?? 60 },
+    });
     return NextResponse.json(
       { error: "Too many failed attempts. Please wait a few minutes and try again." },
       {
@@ -104,45 +109,71 @@ export async function POST(request: Request) {
     );
   }
 
-  try {
-    const body = (await request.json()) as { email?: string; password?: string };
-    const email = typeof body?.email === "string" ? body.email : "";
-    const password = typeof body?.password === "string" ? body.password : "";
-
-    const result = verifyAdminCredentials(email, password);
-    if (!result.ok) {
-      recordFailedAttempt(clientKey);
-      return NextResponse.json(
-        { error: result.error },
-        { status: 401, headers: { "Cache-Control": "no-store" } },
-      );
-    }
-
-    failedAttempts.delete(clientKey);
-    const response = NextResponse.json(
-      {
-        authenticated: true,
-        user: result.user,
-      },
-      { headers: { "Cache-Control": "no-store" } },
-    );
-    setAdminSessionCookie(response, result.user);
-    return response;
-  } catch {
+  const result = verifyAdminCredentials(email, password, totp);
+  if (!result.ok) {
+    await recordRateLimitFailure(limitKeys);
+    await recordAuditEvent({
+      request,
+      actorEmail: email ? `sha256:${hashIdentifier(email)}` : "anonymous",
+      action: "admin.auth.login",
+      resource: "/api/admin/auth",
+      outcome: "failure",
+      details: { reason: result.reason },
+    });
     return NextResponse.json(
-      { error: "Invalid login request." },
-      { status: 400, headers: { "Cache-Control": "no-store" } },
+      {
+        error: result.error,
+        ...(result.mfaRequired ? { mfaRequired: true } : {}),
+      },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
     );
   }
+
+  await clearRateLimit(limitKeys);
+  await recordAuditEvent({
+    request,
+    actorEmail: result.user.email,
+    role: result.user.role,
+    action: "admin.auth.login",
+    resource: "/api/admin/auth",
+    outcome: "success",
+  });
+
+  const response = NextResponse.json(
+    {
+      authenticated: true,
+      user: result.user,
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+  setAdminSessionCookie(response, result.user);
+  return response;
 }
 
 export async function DELETE(request: Request) {
   if (!isSameOrigin(request)) {
+    await recordAuditEvent({
+      request,
+      action: "admin.auth.csrf_blocked",
+      resource: "/api/admin/auth",
+      outcome: "denied",
+    });
     return NextResponse.json(
       { error: "Forbidden cross-origin request." },
       { status: 403, headers: { "Cache-Control": "no-store" } },
     );
   }
+
+  const session = await getAdminSession();
+  await recordAuditEvent({
+    request,
+    actorEmail: session?.email ?? "anonymous",
+    role: session?.role ?? "none",
+    action: "admin.auth.logout",
+    resource: "/api/admin/auth",
+    outcome: "success",
+  });
+
   const response = NextResponse.json(
     { authenticated: false },
     { headers: { "Cache-Control": "no-store" } },

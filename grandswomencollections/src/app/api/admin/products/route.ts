@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { requireAdminApi } from "@/lib/server/admin-auth";
+import { getAdminSession, requireAdminApi } from "@/lib/server/admin-auth";
+import { recordAuditEvent } from "@/lib/server/audit-log";
 import { readCatalog, saveUploadedImage, slugify, writeCatalog } from "@/lib/server/catalog-store";
 import type { Product, ProductImage } from "@/types";
 
@@ -30,7 +31,15 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const unauthorized = await requireAdminApi();
-  if (unauthorized) return unauthorized;
+  if (unauthorized) {
+    await recordAuditEvent({
+      request,
+      action: "product.create",
+      resource: "/api/admin/products",
+      outcome: "denied",
+    });
+    return unauthorized;
+  }
 
   try {
     const contentType = request.headers.get("content-type") ?? "";
@@ -153,6 +162,17 @@ export async function POST(request: Request) {
 
     catalog.products.unshift(product);
     await writeCatalog(catalog);
+
+    const session = await getAdminSession();
+    await recordAuditEvent({
+      request,
+      actorEmail: session?.email,
+      role: session?.role,
+      action: "product.create",
+      resource: `/api/admin/products/${product.id}`,
+      outcome: "success",
+      details: { category: product.category, status: product.status },
+    });
 
     return NextResponse.json({ product }, { status: 201 });
   } catch (err) {

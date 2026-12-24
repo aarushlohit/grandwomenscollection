@@ -1,12 +1,21 @@
 import { NextResponse } from "next/server";
-import { requireAdminApi } from "@/lib/server/admin-auth";
+import { getAdminSession, requireAdminApi } from "@/lib/server/admin-auth";
+import { recordAuditEvent } from "@/lib/server/audit-log";
 import { saveUploadedImage } from "@/lib/server/catalog-store";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const unauthorized = await requireAdminApi();
-  if (unauthorized) return unauthorized;
+  if (unauthorized) {
+    await recordAuditEvent({
+      request,
+      action: "upload.create",
+      resource: "/api/admin/upload",
+      outcome: "denied",
+    });
+    return unauthorized;
+  }
 
   try {
     const formData = await request.formData();
@@ -33,6 +42,17 @@ export async function POST(request: Request) {
       const url = await saveUploadedImage(file);
       urls.push(url);
     }
+
+    const session = await getAdminSession();
+    await recordAuditEvent({
+      request,
+      actorEmail: session?.email,
+      role: session?.role,
+      action: "upload.create",
+      resource: "/api/admin/upload",
+      outcome: "success",
+      details: { count: urls.length },
+    });
 
     return NextResponse.json({ urls }, { status: 201 });
   } catch (err) {
