@@ -2,12 +2,37 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
-const COOKIE_NAME = "grand_admin_session";
+export const ADMIN_COOKIE_NAME = "grand_admin_session";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
-function getAdminPassword(): string | null {
+export type AdminRole = "super_admin" | "admin" | "staff";
+
+export interface AdminUser {
+  email: string;
+  role: AdminRole;
+}
+
+export interface AdminSession extends AdminUser {
+  exp: number;
+  nonce: string;
+}
+
+const VALID_ROLES: readonly AdminRole[] = ["super_admin", "admin", "staff"];
+
+function isValidRole(value: string | undefined): value is AdminRole {
+  return Boolean(value && VALID_ROLES.includes(value as AdminRole));
+}
+
+function getConfiguredAdmin(): { email: string; password: string; role: AdminRole } | null {
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
-  return password && password.length > 0 ? password : null;
+  const rawRole = process.env.ADMIN_ROLE?.trim().toLowerCase();
+  const role: AdminRole = isValidRole(rawRole) ? rawRole : "super_admin";
+
+  if (!email || !password || password.length === 0) {
+    return null;
+  }
+  return { email, password, role };
 }
 
 function getSessionSecret(): string | null {
@@ -16,8 +41,8 @@ function getSessionSecret(): string | null {
   return null;
 }
 
-function signPayload(payload: string, secret: string): string {
-  return crypto.createHmac("sha256", secret).update(payload).digest("base64url");
+function signPayload(payloadB64: string, secret: string): string {
+  return crypto.createHmac("sha256", secret).update(payloadB64).digest("base64url");
 }
 
 function safeEqual(a: string, b: string): boolean {
@@ -27,68 +52,131 @@ function safeEqual(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-export function verifyAdminPassword(candidate: string): { ok: boolean; error?: string } {
-  const configured = getAdminPassword();
+export function verifyAdminCredentials(
+  candidateEmail: string,
+  candidatePassword: string,
+): { ok: true; user: AdminUser } | { ok: false; error: string } {
+  const configured = getConfiguredAdmin();
   const secret = getSessionSecret();
   if (!configured || !secret) {
     return {
       ok: false,
-      error: "Admin password is not configured on the server. Set ADMIN_PASSWORD and ADMIN_SESSION_SECRET in .env.local.",
+      error: "Admin authentication is not configured on the server.",
     };
   }
-  if (!candidate || typeof candidate !== "string") {
-    return { ok: false, error: "Please enter the admin password." };
+
+  if (
+    !candidateEmail ||
+    typeof candidateEmail !== "string" ||
+    !candidatePassword ||
+    typeof candidatePassword !== "string"
+  ) {
+    return { ok: false, error: "Please enter both email and password." };
   }
-  const ok = safeEqual(candidate, configured);
-  return ok ? { ok: true } : { ok: false, error: "Incorrect password. Please try again." };
+
+  const normalizedEmail = candidateEmail.trim().toLowerCase();
+  const emailMatch = safeEqual(normalizedEmail, configured.email);
+  const passwordMatch = safeEqual(candidatePassword, configured.password);
+
+  if (!emailMatch || !passwordMatch) {
+    return { ok: false, error: "Invalid email or password." };
+  }
+
+  return {
+    ok: true,
+    user: {
+      email: configured.email,
+      role: configured.role,
+    },
+  };
 }
 
-export function createAdminSessionToken(): string {
+export function createAdminSessionToken(user: AdminUser): string {
   const secret = getSessionSecret();
   if (!secret) {
     throw new Error("ADMIN_SESSION_SECRET is not configured.");
   }
-  const exp = Date.now() + SESSION_MAX_AGE_SECONDS * 1000;
-  const nonce = crypto.randomBytes(12).toString("hex");
-  const payload = `${exp}.${nonce}`;
-  const signature = signPayload(payload, secret);
-  return `${payload}.${signature}`;
+  const session: AdminSession = {
+    email: user.email,
+    role: user.role,
+    exp: Date.now() + SESSION_MAX_AGE_SECONDS * 1000,
+    nonce: crypto.randomBytes(12).toString("hex"),
+  };
+  const payloadB64 = Buffer.from(JSON.stringify(session), "utf8").toString("base64url");
+  const signature = signPayload(payloadB64, secret);
+  return `${payloadB64}.${signature}`;
 }
 
-export function verifyAdminSessionToken(token: string | undefined): boolean {
-  if (!token) return false;
+export function verifyAdminSessionToken(token: string | undefined): AdminSession | null {
+  if (!token) return null;
   const secret = getSessionSecret();
-  if (!secret) return false;
+  if (!secret) return null;
 
   const parts = token.split(".");
-  if (parts.length !== 3) return false;
-  const [expStr, nonce, sig] = parts;
-  if (!expStr || !nonce || !sig) return false;
+  if (parts.length !== 2) return null;
+  const [payloadB64, sig] = parts;
+  if (!payloadB64 || !sig) return null;
 
-  const exp = Number(expStr);
-  if (!Number.isFinite(exp) || Date.now() > exp) return false;
+  const expected = signPayload(payloadB64, secret);
+  if (!safeEqual(sig, expected)) return null;
 
-  const expected = signPayload(`${expStr}.${nonce}`, secret);
-  return safeEqual(sig, expected);
+  try {
+    const raw = Buffer.from(payloadB64, "base64url").toString("utf8");
+    const parsed = JSON.parse(raw) as Partial<AdminSession>;
+    if (
+      typeof parsed.email !== "string" ||
+      !isValidRole(parsed.role) ||
+      typeof parsed.exp !== "number" ||
+      !Number.isFinite(parsed.exp) ||
+      Date.now() > parsed.exp ||
+      typeof parsed.nonce !== "string"
+    ) {
+      return null;
+    }
+    return {
+      email: parsed.email,
+      role: parsed.role,
+      exp: parsed.exp,
+      nonce: parsed.nonce,
+    };
+  } catch {
+    return null;
+  }
 }
 
-export async function isAdminAuthenticated(): Promise<boolean> {
+export async function getAdminSession(): Promise<AdminSession | null> {
   const store = await cookies();
-  const token = store.get(COOKIE_NAME)?.value;
+  const token = store.get(ADMIN_COOKIE_NAME)?.value;
   return verifyAdminSessionToken(token);
 }
 
-export async function requireAdminApi(): Promise<NextResponse | null> {
-  const authed = await isAdminAuthenticated();
-  if (!authed) {
-    return NextResponse.json({ error: "Unauthorized. Please log in to the admin panel." }, { status: 401 });
+export async function isAdminAuthenticated(): Promise<boolean> {
+  const session = await getAdminSession();
+  return session !== null;
+}
+
+export async function requireAdminApi(
+  allowedRoles: readonly AdminRole[] = ["super_admin", "admin"],
+): Promise<NextResponse | null> {
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json(
+      { error: "Unauthorized. Please sign in with an authorized account." },
+      { status: 401 },
+    );
+  }
+  if (!allowedRoles.includes(session.role)) {
+    return NextResponse.json(
+      { error: "Forbidden. You do not have permission for this action." },
+      { status: 403 },
+    );
   }
   return null;
 }
 
-export function setAdminSessionCookie(response: NextResponse): void {
-  const token = createAdminSessionToken();
-  response.cookies.set(COOKIE_NAME, token, {
+export function setAdminSessionCookie(response: NextResponse, user: AdminUser): void {
+  const token = createAdminSessionToken(user);
+  response.cookies.set(ADMIN_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -98,7 +186,7 @@ export function setAdminSessionCookie(response: NextResponse): void {
 }
 
 export function clearAdminSessionCookie(response: NextResponse): void {
-  response.cookies.set(COOKIE_NAME, "", {
+  response.cookies.set(ADMIN_COOKIE_NAME, "", {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

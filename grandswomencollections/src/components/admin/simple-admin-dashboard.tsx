@@ -77,6 +77,8 @@ function uploadImagesWithProgress(
 export function SimpleAdminDashboard() {
   const [authChecking, setAuthChecking] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
+  const [adminUser, setAdminUser] = useState<{ email: string; role: string } | null>(null);
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
@@ -144,10 +146,15 @@ export function SimpleAdminDashboard() {
     setAuthChecking(true);
     try {
       const res = await fetch("/api/admin/auth", { cache: "no-store" });
-      const data = (await res.json()) as { authenticated?: boolean };
+      const data = (await res.json()) as {
+        authenticated?: boolean;
+        user?: { email: string; role: string };
+      };
       setAuthenticated(Boolean(data.authenticated));
+      setAdminUser(data.user ?? null);
     } catch {
       setAuthenticated(false);
+      setAdminUser(null);
     } finally {
       setAuthChecking(false);
     }
@@ -200,14 +207,19 @@ export function SimpleAdminDashboard() {
       const res = await fetch("/api/admin/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ email: email.trim(), password }),
       });
-      const data = (await res.json()) as { authenticated?: boolean; error?: string };
+      const data = (await res.json()) as {
+        authenticated?: boolean;
+        user?: { email: string; role: string };
+        error?: string;
+      };
       if (!res.ok || !data.authenticated) {
-        setAuthError(data.error ?? "Incorrect password.");
+        setAuthError(data.error ?? "Invalid email or password.");
         return;
       }
       setPassword("");
+      setAdminUser(data.user ?? null);
       setAuthenticated(true);
     } catch {
       setAuthError("Unable to reach server. Please try again.");
@@ -219,9 +231,11 @@ export function SimpleAdminDashboard() {
   async function handleLogout() {
     await fetch("/api/admin/auth", { method: "DELETE" });
     setAuthenticated(false);
+    setAdminUser(null);
     setProducts([]);
     setCategories([]);
     setFeedback(null);
+    window.location.assign("/login");
   }
 
   function openAddSareeModal(defaultCategorySlug?: string) {
@@ -862,6 +876,22 @@ export function SimpleAdminDashboard() {
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
+              <label htmlFor="admin-email" className="mb-1.5 block text-xs font-medium text-[#4a423a]">
+                Email
+              </label>
+              <input
+                id="admin-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                placeholder="Enter admin email"
+                className="h-11 w-full rounded-lg border border-[#1f1a15]/20 bg-white px-3.5 text-sm outline-none transition focus:border-[#9a7230] focus:ring-2 focus:ring-[#9a7230]/20"
+              />
+            </div>
+
+            <div>
               <label htmlFor="admin-password" className="mb-1.5 block text-xs font-medium text-[#4a423a]">
                 Password
               </label>
@@ -972,6 +1002,16 @@ export function SimpleAdminDashboard() {
           </nav>
 
           <div className="hidden space-y-2 border-t border-[#1f1a15]/10 p-4 lg:block">
+            {adminUser && (
+              <div className="mb-2 rounded-lg bg-[#f8f6f2] px-3 py-2">
+                <p className="truncate text-xs font-medium text-[#1f1a15]" title={adminUser.email}>
+                  {adminUser.email}
+                </p>
+                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9a7230]">
+                  {adminUser.role.replace("_", " ")}
+                </p>
+              </div>
+            )}
             <Link
               href="/shop"
               target="_blank"
@@ -1430,12 +1470,17 @@ export function SimpleAdminDashboard() {
                 </div>
 
                 <div className="rounded-xl border border-[#1f1a15]/10 bg-white p-5">
-                  <h2 className="font-medium text-[#1f1a15]">Admin Password</h2>
+                  <h2 className="font-medium text-[#1f1a15]">Role-Based Admin Access</h2>
                   <p className="mt-1 text-sm text-[#6b6259]">
-                    To change your admin password, update{" "}
-                    <code className="rounded bg-[#f2eee7] px-1.5 py-0.5 text-xs">ADMIN_PASSWORD</code>{" "}
-                    in the server&apos;s <code className="rounded bg-[#f2eee7] px-1.5 py-0.5 text-xs">.env.local</code>{" "}
-                    file and restart the server. Passwords are never sent to the browser.
+                    Signed in as{" "}
+                    <span className="font-medium text-[#1f1a15]">
+                      {adminUser?.email ?? "Administrator"}
+                    </span>{" "}
+                    with role{" "}
+                    <code className="rounded bg-[#f2eee7] px-1.5 py-0.5 text-xs uppercase">
+                      {(adminUser?.role ?? "admin").replace("_", " ")}
+                    </code>
+                    . Admin credentials are verified server-side via environment variables and protected by signed HttpOnly session cookies.
                   </p>
                 </div>
 

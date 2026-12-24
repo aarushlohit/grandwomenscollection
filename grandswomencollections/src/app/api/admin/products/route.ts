@@ -7,10 +7,11 @@ import type { Product, ProductImage } from "@/types";
 export const dynamic = "force-dynamic";
 
 function isValidImageUrl(url: string): boolean {
+  if (url.includes("..")) return false;
   if (url.startsWith("/api/uploads/") || url.startsWith("/images/")) return true;
   try {
     const parsed = new URL(url);
-    return parsed.protocol === "https:" || parsed.protocol === "http:";
+    return parsed.protocol === "https:";
   } catch {
     return false;
   }

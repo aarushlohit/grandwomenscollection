@@ -21,6 +21,33 @@ const ALLOWED_IMAGE_TYPES = new Map<string, string>([
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
 
+function detectImageExtensionFromBytes(buffer: Buffer): ".jpg" | ".png" | ".webp" | null {
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return ".jpg";
+  }
+  if (
+    buffer.length >= 8 &&
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return ".png";
+  }
+  if (
+    buffer.length >= 12 &&
+    buffer.toString("ascii", 0, 4) === "RIFF" &&
+    buffer.toString("ascii", 8, 12) === "WEBP"
+  ) {
+    return ".webp";
+  }
+  return null;
+}
+
 export function slugify(value: string): string {
   return value
     .toLowerCase()
@@ -65,8 +92,7 @@ export async function writeCatalog(data: CatalogData): Promise<void> {
 }
 
 export async function saveUploadedImage(file: File): Promise<string> {
-  const ext = ALLOWED_IMAGE_TYPES.get(file.type);
-  if (!ext) {
+  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
     throw new Error("Please upload a valid JPG, PNG, or WebP image.");
   }
   if (file.size <= 0) {
@@ -76,9 +102,14 @@ export async function saveUploadedImage(file: File): Promise<string> {
     throw new Error("Image must be 10 MB or smaller.");
   }
 
-  await ensureDirectories();
-  const filename = `saree-${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
+  const detectedExt = detectImageExtensionFromBytes(buffer);
+  if (!detectedExt) {
+    throw new Error("Uploaded file content is not a valid JPG, PNG, or WebP image.");
+  }
+
+  await ensureDirectories();
+  const filename = `saree-${Date.now()}-${crypto.randomBytes(6).toString("hex")}${detectedExt}`;
   await fs.writeFile(path.join(UPLOADS_DIR, filename), buffer);
   return `/api/uploads/${filename}`;
 }
@@ -99,7 +130,10 @@ export function getUploadFilePath(filename: string): string | null {
   if (filename.includes("..")) return null;
   const ext = path.extname(filename).toLowerCase();
   if (![".jpg", ".jpeg", ".png", ".webp"].includes(ext)) return null;
-  return path.join(UPLOADS_DIR, path.basename(filename));
+  const resolved = path.resolve(UPLOADS_DIR, path.basename(filename));
+  const baseDir = path.resolve(UPLOADS_DIR) + path.sep;
+  if (!resolved.startsWith(baseDir)) return null;
+  return resolved;
 }
 
 export function getMimeTypeForExtension(filename: string): string {

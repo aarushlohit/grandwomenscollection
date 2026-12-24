@@ -47,6 +47,32 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     setLoading(true);
     setError("");
     try {
+      if (mode === "login") {
+        // Attempt role-based admin sign-in first. Non-admin credentials return 401 and fall through to customer login.
+        try {
+          const adminRes = await fetch("/api/admin/auth", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: email.trim(), password }),
+          });
+          if (adminRes.ok) {
+            const adminData = (await adminRes.json()) as {
+              authenticated?: boolean;
+              user?: { email?: string; role?: string };
+            };
+            if (
+              adminData.authenticated &&
+              (adminData.user?.role === "super_admin" || adminData.user?.role === "admin")
+            ) {
+              window.location.assign("/admin");
+              return;
+            }
+          }
+        } catch {
+          // Fall through to standard customer auth.
+        }
+      }
+
       const auth = getFirebaseAuth();
       if (mode === "register") {
         const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
@@ -60,7 +86,12 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     } catch (caught) {
       const code = typeof caught === "object" && caught && "code" in caught ? String(caught.code) : "";
       if (mode === "login") await recordFailedLogin(email);
-      setError(authMessages[code] ?? "We could not complete your request. Please try again.");
+      setError(
+        authMessages[code] ??
+          (mode === "login"
+            ? "The email or password does not match our records."
+            : "We could not complete your request. Please try again."),
+      );
     } finally {
       setLoading(false);
     }
