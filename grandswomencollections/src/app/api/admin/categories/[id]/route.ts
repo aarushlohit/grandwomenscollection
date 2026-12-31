@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getAdminSession, requireAdminApi } from "@/lib/server/admin-auth";
 import { recordAuditEvent } from "@/lib/server/audit-log";
-import { readCatalog, writeCatalog } from "@/lib/server/catalog-store";
+import { deleteCategory, readCatalog, saveCategory } from "@/lib/server/catalog-store";
+import { isSameOrigin } from "@/lib/server/security";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +10,9 @@ export async function PUT(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden cross-origin request." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   const unauthorized = await requireAdminApi();
   if (unauthorized) {
     await recordAuditEvent({
@@ -32,8 +36,8 @@ export async function PUT(
     }
 
     const catalog = await readCatalog();
-    const index = catalog.categories.findIndex((c) => c.id === id);
-    if (index === -1) {
+    const existing = catalog.categories.find((c) => c.id === id);
+    if (!existing) {
       return NextResponse.json({ error: "Category not found." }, { status: 404 });
     }
 
@@ -44,11 +48,8 @@ export async function PUT(
       return NextResponse.json({ error: `A category named "${name}" already exists.` }, { status: 409 });
     }
 
-    catalog.categories[index] = {
-      ...catalog.categories[index],
-      title: name,
-    };
-    await writeCatalog(catalog);
+    const updated = { ...existing, title: name };
+    await saveCategory(updated);
 
     const session = await getAdminSession();
     await recordAuditEvent({
@@ -60,9 +61,11 @@ export async function PUT(
       outcome: "success",
     });
 
-    return NextResponse.json({ category: catalog.categories[index] });
-  } catch {
-    return NextResponse.json({ error: "Failed to rename category." }, { status: 400 });
+    return NextResponse.json({ category: updated });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to rename category.";
+    const statusCode = message.includes("not configured") ? 503 : 400;
+    return NextResponse.json({ error: message }, { status: statusCode });
   }
 }
 
@@ -70,6 +73,9 @@ export async function DELETE(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden cross-origin request." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   const unauthorized = await requireAdminApi();
   if (unauthorized) {
     await recordAuditEvent({
@@ -84,12 +90,11 @@ export async function DELETE(
   const { id } = await context.params;
   try {
     const catalog = await readCatalog();
-    const index = catalog.categories.findIndex((c) => c.id === id);
-    if (index === -1) {
+    const category = catalog.categories.find((c) => c.id === id);
+    if (!category) {
       return NextResponse.json({ error: "Category not found." }, { status: 404 });
     }
 
-    const category = catalog.categories[index];
     const usedCount = catalog.products.filter((p) => p.category === category.slug).length;
     if (usedCount > 0) {
       return NextResponse.json(
@@ -100,8 +105,7 @@ export async function DELETE(
       );
     }
 
-    catalog.categories.splice(index, 1);
-    await writeCatalog(catalog);
+    await deleteCategory(id);
 
     const session = await getAdminSession();
     await recordAuditEvent({
@@ -114,7 +118,9 @@ export async function DELETE(
     });
 
     return NextResponse.json({ deletedId: id });
-  } catch {
-    return NextResponse.json({ error: "Failed to delete category." }, { status: 500 });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to delete category.";
+    const statusCode = message.includes("not configured") ? 503 : 500;
+    return NextResponse.json({ error: message }, { status: statusCode });
   }
 }

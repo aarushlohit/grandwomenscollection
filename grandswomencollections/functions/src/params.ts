@@ -1,8 +1,5 @@
 import { defineSecret, defineString } from "firebase-functions/params";
 
-export const razorpayKeyId = defineSecret("RAZORPAY_KEY_ID");
-export const razorpaySecret = defineSecret("RAZORPAY_SECRET");
-export const razorpayWebhookSecret = defineSecret("RAZORPAY_WEBHOOK_SECRET");
 export const openCodeApiKey = defineSecret("OPENCODE_API_KEY");
 export const nvidiaNimApiKey = defineSecret("NVIDIA_NIM_API_KEY");
 export const telegramBotToken = defineSecret("TELEGRAM_BOT_TOKEN");

@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import { getAdminSession, requireAdminApi } from "@/lib/server/admin-auth";
 import { recordAuditEvent } from "@/lib/server/audit-log";
-import { saveUploadedImage } from "@/lib/server/catalog-store";
+import { uploadImageToCloudinary } from "@/lib/server/cloudinary";
+import { isSameOrigin } from "@/lib/server/security";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden cross-origin request." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   const unauthorized = await requireAdminApi();
   if (unauthorized) {
     await recordAuditEvent({
@@ -39,7 +43,7 @@ export async function POST(request: Request) {
 
     const urls: string[] = [];
     for (const file of files) {
-      const url = await saveUploadedImage(file);
+      const url = await uploadImageToCloudinary(file);
       urls.push(url);
     }
 

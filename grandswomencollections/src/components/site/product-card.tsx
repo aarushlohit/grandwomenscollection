@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Heart, Star } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { useWishlistStore } from "@/store/use-wishlist-store";
+import { EditorialPlaceholder } from "@/components/site/editorial-placeholder";
 import type { Product } from "@/types";
 
 export function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
@@ -14,6 +15,8 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
   const discount = product.compareAtPrice
     ? Math.round(((product.compareAtPrice - product.price) / product.compareAtPrice) * 100)
     : 0;
+  const primaryImage = product.images[0];
+  const secondaryImage = product.images[1];
 
   return (
     <motion.article
@@ -24,19 +27,33 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
       className="h-full"
     >
       <Link href={`/shop/${product.slug}`} className="group flex h-full flex-col">
-        <div className="relative aspect-[3/4] overflow-hidden rounded-[18px] bg-[#eee9de] dark:bg-[#241b16]">
-          <Image
-            src={product.images[0].url}
-            alt={product.images[0].alt}
-            fill
-            className="object-cover transition-[transform,opacity] duration-700 ease-luxury group-hover:scale-[1.03] group-hover:opacity-0"
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          />
-          {product.images[1] && <Image src={product.images[1].url} alt={product.images[1].alt} fill className="scale-[1.015] object-cover opacity-0 transition-[transform,opacity] duration-700 ease-luxury group-hover:scale-100 group-hover:opacity-100" sizes="(max-width: 768px) 50vw, 25vw" />}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+        <div className="relative aspect-[3/4] overflow-hidden rounded-[20px] bg-[#eee9de] shadow-[0_18px_40px_-24px_rgba(36,27,22,0.22)] ring-1 ring-[#281e16]/8 dark:bg-[#241b16] dark:ring-white/10">
+          {primaryImage?.url ? (
+            <>
+              <Image
+                src={primaryImage.url}
+                alt={primaryImage.alt || product.title}
+                fill
+                className={`object-cover transition-[transform,opacity] duration-700 ease-luxury group-hover:scale-[1.03] ${secondaryImage?.url ? "group-hover:opacity-0" : ""}`}
+                sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+              />
+              {secondaryImage?.url && (
+                <Image
+                  src={secondaryImage.url}
+                  alt={secondaryImage.alt || product.title}
+                  fill
+                  className="scale-[1.015] object-cover opacity-0 transition-[transform,opacity] duration-700 ease-luxury group-hover:scale-100 group-hover:opacity-100"
+                  sizes="(max-width: 768px) 50vw, 25vw"
+                />
+              )}
+            </>
+          ) : (
+            <EditorialPlaceholder label={product.title} />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
 
           {discount > 0 && (
-            <span className="absolute left-3 top-3 bg-[#f7f3ec] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-ink shadow-sm">
+            <span className="absolute left-3 top-3 rounded-full bg-[#f7f3ec] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink shadow-sm">
               Save {discount}%
             </span>
           )}
@@ -52,42 +69,42 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
           >
             <Heart
               className={`h-4 w-4 transition-colors ${
-                isWishlisted ? "fill-rose-500 text-rose-500" : "text-ink/70 dark:text-cream/70"
+                isWishlisted ? "fill-rose-500 text-rose-500" : "text-ink/70"
               }`}
             />
           </button>
 
-          <div className="absolute bottom-4 left-4 right-4 opacity-0 transition-all duration-500 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0">
-            <span className="flex w-full items-center justify-center rounded-full border border-white/30 bg-[#f7f4ed]/85 px-4 py-3 text-[9px] font-semibold uppercase tracking-[0.2em] text-[#171310] shadow-xl backdrop-blur-xl">
+          <div className="absolute bottom-4 left-4 right-4 translate-y-2 opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100">
+            <span className="flex w-full items-center justify-center rounded-full border border-white/30 bg-[#f7f4ed]/90 px-4 py-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#171310] shadow-xl backdrop-blur-xl">
               Discover piece →
             </span>
           </div>
         </div>
 
         <div className="mt-4 flex flex-1 flex-col space-y-1 px-0.5">
-          <p className="text-[8px] font-semibold uppercase tracking-[0.24em] text-[#b98a3d]">
-            {product.category}
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9b722f] dark:text-[#e2c282]">
+            {product.category || "Boutique"}
           </p>
-          <h3 className="font-serif text-[clamp(1.2rem,1.8vw,1.55rem)] font-medium leading-tight text-[#171310] transition-colors group-hover:text-[#b98a3d] dark:text-[#f7f4ed]">
+          <h3 className="font-serif text-[clamp(1.2rem,1.8vw,1.5rem)] font-medium leading-tight text-[#171310] transition-colors group-hover:text-[#9b722f] dark:text-[#f7f4ed] dark:group-hover:text-[#e2c282]">
             {product.title}
           </h3>
-          <p className="text-xs text-ink/50 dark:text-cream/50 line-clamp-1 font-light">
+          <p className="line-clamp-1 text-xs font-light text-[#5b5248] dark:text-cream/60">
             {product.subtitle}
           </p>
-          <div className="mt-auto flex items-center justify-between pt-1">
+          <div className="mt-auto flex items-center justify-between pt-2">
             <div className="flex items-baseline gap-2">
-              <p className="text-sm font-semibold text-ink dark:text-cream">
+              <p className="text-sm font-semibold text-[#171310] lining-nums tabular-nums dark:text-cream">
                 {formatCurrency(product.price)}
               </p>
               {product.compareAtPrice && (
-                <p className="text-xs text-ink/40 line-through dark:text-cream/40">
+                <p className="text-xs text-[#716b63] line-through lining-nums tabular-nums dark:text-cream/45">
                   {formatCurrency(product.compareAtPrice)}
                 </p>
               )}
             </div>
             <div className="flex items-center gap-1">
-              <Star className="h-3.5 w-3.5 fill-gold text-gold" />
-              <span className="text-xs font-semibold text-ink/70 dark:text-cream/70">
+              <Star className="h-3.5 w-3.5 fill-[#b98a3d] text-[#b98a3d]" />
+              <span className="text-xs font-semibold text-[#4a423a] lining-nums tabular-nums dark:text-cream/75">
                 {product.rating}
               </span>
             </div>

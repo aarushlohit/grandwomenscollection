@@ -1,9 +1,96 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDownRight } from "lucide-react";
+import { ArrowDownRight, Sparkles } from "lucide-react";
 import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
-import { collections } from "@/lib/data/catalog";
+import { EditorialPlaceholder } from "@/components/site/editorial-placeholder";
+import { readStorefrontConfig } from "@/lib/server/storefront-store";
 
-const images = ["/images/collection_sarees_1785319884762.png", "/images/collection_jewelry_1785319899305.png", "/images/collection_lehengas_1785319969542.png", "/images/saree_editorial_1785319869961.png"];
-export default function CollectionsPage() { return <><SiteHeader /><main className="bg-[#f7f4ed] pt-28 text-[#171310] dark:bg-[#171310] dark:text-[#f7f4ed]"><section className="mx-auto max-w-[1480px] px-5 pb-[clamp(6rem,10vw,10rem)] pt-10 md:px-8 xl:px-10"><p className="text-[9px] font-semibold uppercase tracking-[0.3em] text-[#b98a3d]">House narratives</p><h1 className="mt-5 max-w-[11ch] font-serif text-[clamp(4.5rem,10vw,10rem)] font-light leading-[0.78] tracking-[-0.05em]">Collections with a point of view.</h1><p className="mt-9 max-w-md text-base leading-7 text-[#716b63] dark:text-[#eee9de]/55">Seasonal stories and permanent signatures, composed as complete wardrobes.</p><div className="mt-[clamp(5rem,10vw,9rem)] space-y-5">{collections.map((collection,index)=><Link key={collection.id} href={`/collections/${collection.slug}`} className="group grid gap-5 border-t border-[#281e16]/12 pt-5 md:grid-cols-[0.7fr_1fr_0.8fr] md:items-center dark:border-white/12"><p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#b98a3d]">0{index+1} · {collection.season}</p><div className="relative aspect-[16/8] overflow-hidden rounded-[20px]"><Image src={images[index%images.length]} alt={collection.title} fill className="object-cover transition-transform duration-[1000ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.03]" sizes="50vw" /></div><div className="flex items-end justify-between gap-4 py-4"><div><h2 className="font-serif text-[clamp(2.6rem,5vw,5.5rem)] font-light leading-[0.88] tracking-[-0.04em]">{collection.title}</h2><p className="mt-4 max-w-md text-sm leading-6 text-[#716b63] dark:text-[#eee9de]/48">{collection.description}</p></div><ArrowDownRight className="h-5 w-5 shrink-0 text-[#b98a3d]" /></div></Link>)}</div></section></main><SiteFooter /></>; }
+export const dynamic = "force-dynamic";
+
+export const metadata = {
+  title: "Collections",
+  description: "Curated seasonal narratives and heritage edits at Grand Women's Collections.",
+  alternates: { canonical: "/collections" },
+};
+
+export default async function CollectionsPage() {
+  const storefront = await readStorefrontConfig();
+  const collections = storefront.collections;
+
+  return (
+    <>
+      <SiteHeader />
+      <main className="min-h-[80svh] bg-[#f6f1e8] pt-28 text-[#171310] dark:bg-[#14100d] dark:text-[#f7f4ed]">
+        <section className="mx-auto max-w-[1380px] px-5 pb-24 pt-10 md:px-8 xl:px-10">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#9b722f] dark:text-[#e2c282]">
+            House narratives
+          </p>
+          <h1 className="mt-4 max-w-[12ch] font-serif text-[clamp(3.2rem,7vw,6.8rem)] font-light leading-[0.88] tracking-[-0.04em]">
+            Collections with a point of view.
+          </h1>
+          <p className="mt-6 max-w-md text-base leading-7 text-[#5b5248] dark:text-[#eee9de]/65">
+            Seasonal stories and permanent signatures, composed dynamically inside the boutique.
+          </p>
+
+          {collections.length === 0 ? (
+            <div className="mt-16 flex flex-col items-center justify-center rounded-[28px] border border-[#281e16]/10 bg-white/60 px-6 py-24 text-center backdrop-blur-md dark:border-white/10 dark:bg-white/[0.03]">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#b98a3d]/30 bg-[#b98a3d]/10 text-[#9b722f] dark:text-[#e5c27a]">
+                <Sparkles className="h-5 w-5" />
+              </span>
+              <h2 className="mt-5 font-serif text-3xl font-light">Collections are being curated.</h2>
+              <p className="mt-2 max-w-md text-sm leading-6 text-[#5b5248] dark:text-[#eee9de]/60">
+                No collections are published yet. New seasonal edits will appear here as soon as they are added from the Admin Panel.
+              </p>
+              <Link
+                href="/shop"
+                className="mt-7 inline-flex min-h-11 items-center rounded-full bg-[#241b16] px-7 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f7f4ed] hover:bg-[#9b722f] dark:bg-[#f7f4ed] dark:text-[#171310]"
+              >
+                Visit the shop
+              </Link>
+            </div>
+          ) : (
+            <div className="mt-16 space-y-6">
+              {collections.map((collection, index) => (
+                <Link
+                  key={collection.id}
+                  href={`/collections/${encodeURIComponent(collection.slug)}`}
+                  className="group grid gap-5 border-t border-[#281e16]/12 pt-6 md:grid-cols-[0.55fr_1fr_0.9fr] md:items-center dark:border-white/12"
+                >
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9b722f] dark:text-[#e2c282]">
+                    {String(index + 1).padStart(2, "0")} {collection.season ? `· ${collection.season}` : ""}
+                  </p>
+                  <div className="relative aspect-[16/9] overflow-hidden rounded-[22px] bg-[#241b16]">
+                    {collection.image ? (
+                      <Image
+                        src={collection.image}
+                        alt={collection.title}
+                        fill
+                        className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                        sizes="(max-width:768px) 94vw, 45vw"
+                      />
+                    ) : (
+                      <EditorialPlaceholder tone="dark" label={collection.title} />
+                    )}
+                  </div>
+                  <div className="flex items-end justify-between gap-4 py-3">
+                    <div>
+                      <h2 className="font-serif text-[clamp(2rem,3.6vw,3.4rem)] font-light leading-[0.95] tracking-[-0.03em]">
+                        {collection.title}
+                      </h2>
+                      <p className="mt-3 max-w-md text-sm leading-6 text-[#5b5248] dark:text-[#eee9de]/60">
+                        {collection.description}
+                      </p>
+                    </div>
+                    <ArrowDownRight className="h-5 w-5 shrink-0 text-[#b98a3d]" />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+      <SiteFooter />
+    </>
+  );
+}

@@ -22,15 +22,19 @@ import {
   RefreshCw,
   Search,
   Settings,
+  ShieldAlert,
   ShoppingBag,
+  Sparkles,
   Star,
   Trash2,
   X,
 } from "lucide-react";
+import { StorefrontEditor } from "@/components/admin/storefront-editor";
+import { SecurityAlertsPanel } from "@/components/admin/security-alerts-panel";
 import type { Category, Product, ProductImage } from "@/types";
 import { formatCurrency } from "@/lib/utils";
 
-type ActiveTab = "dashboard" | "sarees" | "categories" | "featured" | "settings";
+type ActiveTab = "dashboard" | "sarees" | "categories" | "featured" | "storefront" | "security" | "settings";
 type SortOption = "newest" | "oldest" | "price-asc" | "price-desc";
 type VisibilityFilter = "all" | "published" | "draft";
 
@@ -944,6 +948,8 @@ export function SimpleAdminDashboard() {
     { id: "sarees", label: "All Sarees", icon: ShoppingBag, count: products.length },
     { id: "categories", label: "Categories", icon: FolderOpen, count: categories.length },
     { id: "featured", label: "Featured Sarees", icon: Star, count: featuredProducts.length },
+    { id: "storefront", label: "Storefront", icon: Sparkles },
+    { id: "security", label: "Security Alerts", icon: ShieldAlert },
     { id: "settings", label: "Settings", icon: Settings },
   ];
 
@@ -1450,6 +1456,14 @@ export function SimpleAdminDashboard() {
             </div>
           )}
 
+          {activeTab === "storefront" && (
+            <StorefrontEditor
+              onFeedback={(type, text) => (type === "success" ? showSuccess(text) : showError(text))}
+            />
+          )}
+
+          {activeTab === "security" && <SecurityAlertsPanel />}
+
           {/* 5. SETTINGS */}
           {activeTab === "settings" && (
             <div className="max-w-2xl">
@@ -1462,10 +1476,10 @@ export function SimpleAdminDashboard() {
                 <div className="rounded-xl border border-[#1f1a15]/10 bg-white p-5">
                   <h2 className="font-medium text-[#1f1a15]">Catalog &amp; Image Storage</h2>
                   <p className="mt-1 text-sm text-[#6b6259]">
-                    All sarees, categories, visibility statuses, and featured flags are saved persistently in{" "}
-                    <code className="rounded bg-[#f2eee7] px-1.5 py-0.5 text-xs">data/catalog.json</code>.
-                    Uploaded photos are stored permanently in{" "}
-                    <code className="rounded bg-[#f2eee7] px-1.5 py-0.5 text-xs">data/uploads/</code>.
+                    All sarees, categories, storefront banners, and collections are saved in{" "}
+                    <code className="rounded bg-[#f2eee7] px-1.5 py-0.5 text-xs">Cloud Firestore</code>{" "}
+                    with 60-second caching and instant tag revalidation. Uploaded photos are stored securely in{" "}
+                    <code className="rounded bg-[#f2eee7] px-1.5 py-0.5 text-xs">Cloudinary</code>.
                   </p>
                 </div>
 

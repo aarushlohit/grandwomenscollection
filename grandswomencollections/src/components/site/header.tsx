@@ -44,7 +44,7 @@ export function SiteHeader() {
   return (
     <>
       <header className="pointer-events-none fixed inset-x-0 top-5 z-50 flex justify-center px-3">
-        <div className={`pointer-events-auto flex h-14 w-full max-w-[1040px] items-center justify-between rounded-full border px-3 transition-[background-color,border-color,box-shadow] duration-300 sm:px-4 ${onHero ? "border-white/25 bg-white/10 shadow-[0_12px_45px_rgba(17,12,8,0.12)] backdrop-blur-xl" : "border-[#281e16]/10 bg-[rgba(247,244,237,0.9)] shadow-[0_12px_42px_rgba(36,27,22,0.09)] backdrop-blur-xl dark:border-white/10 dark:bg-[rgba(23,19,16,0.9)]"}`}>
+        <div className={`pointer-events-auto flex h-14 w-full max-w-[1040px] items-center justify-between rounded-full border px-3 transition-[background-color,border-color,box-shadow] duration-300 sm:px-4 ${onHero ? "border-white/25 bg-white/10 shadow-[0_12px_45px_rgba(17,12,8,0.12)] backdrop-blur-xl" : "border-[#281e16]/12 bg-[#fbf8f2]/95 shadow-[0_10px_34px_rgba(36,27,22,0.1)] backdrop-blur-2xl dark:border-white/12 dark:bg-[#191410]/95"}`}>
           <Link href="/" aria-label="Grand Women’s Collections home" className={`flex min-h-11 shrink-0 items-center px-2 ${foreground}`}>
             <span className="font-serif text-[19px] font-semibold tracking-[0.25em]">GRAND</span>
           </Link>
@@ -52,7 +52,7 @@ export function SiteHeader() {
           <nav className="hidden items-center lg:flex" aria-label="Main navigation">
             {navLinks.map((link) => {
               const active = pathname === link.href || (link.href !== "/shop" && pathname.startsWith(`${link.href}/`));
-              return <Link key={link.href} href={link.href} className={`relative flex min-h-11 items-center px-3 text-[9px] font-semibold uppercase tracking-[0.2em] transition-opacity duration-150 ${foreground} ${active ? "opacity-100" : "opacity-[0.62] hover:opacity-100"}`}>{link.label}{active && <motion.span layoutId="grand-nav" className="absolute inset-x-3 bottom-1.5 h-px bg-[#b98a3d]" />}</Link>;
+              return <Link key={link.href} href={link.href} className={`relative flex min-h-11 items-center px-3 text-[10px] font-semibold uppercase tracking-[0.18em] transition-opacity duration-150 ${foreground} ${active ? "opacity-100" : "opacity-75 hover:opacity-100"}`}>{link.label}{active && <motion.span layoutId="grand-nav" className="absolute inset-x-3 bottom-1.5 h-px bg-[#b98a3d]" />}</Link>;
             })}
           </nav>
 

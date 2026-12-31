@@ -1,0 +1,66 @@
+/**
+ * Shared OWASP Top 10 server-side security helpers.
+ */
+
+export function isSameOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) {
+    // Reject cross-site fetch metadata when browsers mark a mutating call cross-site.
+    const secFetchSite = request.headers.get("sec-fetch-site");
+    return secFetchSite !== "cross-site";
+  }
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  if (!host) return false;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
+export function isSafeImageUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return true; // Empty string intentionally renders editorial placeholder.
+  if (trimmed.length > 2048 || trimmed.includes("..") || /[\u0000-\u001f]/.test(trimmed)) {
+    return false;
+  }
+  if (trimmed.startsWith("/images/")) {
+    return !trimmed.startsWith("//");
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export function isSafeHref(href: string): boolean {
+  const trimmed = href.trim();
+  if (!trimmed || trimmed.length > 512 || /[\u0000-\u001f]/.test(trimmed)) return false;
+  // Allow only single-slash internal paths (reject protocol-relative //evil.com and schemes).
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
+  if (trimmed.startsWith("#")) return true;
+  return false;
+}
+
+export function safeRedirectPath(candidate: string | null | undefined, fallback = "/"): string {
+  if (!candidate || typeof candidate !== "string") return fallback;
+  const trimmed = candidate.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) {
+    return fallback;
+  }
+  return trimmed;
+}
+
+export function sanitizeText(value: unknown, maxLength: number): string {
+  if (typeof value !== "string") return "";
+  return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, maxLength);
+}
+
+/**
+ * Safe JSON-LD serializer preventing `</script>` breakout / XSS.
+ */
+export function serializeJsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}

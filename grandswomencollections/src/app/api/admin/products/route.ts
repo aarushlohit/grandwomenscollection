@@ -2,27 +2,18 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getAdminSession, requireAdminApi } from "@/lib/server/admin-auth";
 import { recordAuditEvent } from "@/lib/server/audit-log";
-import { readCatalog, saveUploadedImage, slugify, writeCatalog } from "@/lib/server/catalog-store";
+import { readCatalog, saveProduct, slugify } from "@/lib/server/catalog-store";
+import { uploadImageToCloudinary } from "@/lib/server/cloudinary";
+import { isSafeImageUrl, isSameOrigin } from "@/lib/server/security";
 import type { Product, ProductImage } from "@/types";
 
 export const dynamic = "force-dynamic";
-
-function isValidImageUrl(url: string): boolean {
-  if (url.includes("..")) return false;
-  if (url.startsWith("/api/uploads/") || url.startsWith("/images/")) return true;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
 
 export async function GET() {
   const unauthorized = await requireAdminApi();
   if (unauthorized) return unauthorized;
 
-  const catalog = await readCatalog();
+  const catalog = await readCatalog({ bypassCache: true });
   return NextResponse.json(
     { products: catalog.products },
     { headers: { "Cache-Control": "no-store" } },
@@ -30,6 +21,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden cross-origin request." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   const unauthorized = await requireAdminApi();
   if (unauthorized) {
     await recordAuditEvent({
@@ -79,7 +73,7 @@ export async function POST(request: Request) {
             url: typeof img?.url === "string" ? img.url.trim() : "",
             alt: typeof img?.alt === "string" && img.alt.trim() ? img.alt.trim() : rawName,
           }))
-          .filter((img) => img.url && isValidImageUrl(img.url));
+          .filter((img) => img.url && isSafeImageUrl(img.url));
       }
     } else {
       const formData = await request.formData();
@@ -101,7 +95,7 @@ export async function POST(request: Request) {
         .concat(formData.getAll("image"))
         .filter((entry): entry is File => entry instanceof File && entry.size > 0);
       for (const file of imageFiles) {
-        const url = await saveUploadedImage(file);
+        const url = await uploadImageToCloudinary(file);
         images.push({ url, alt: rawName });
       }
     }
@@ -160,8 +154,7 @@ export async function POST(request: Request) {
       specifications: ["Quality verified", "Pan-India insured delivery"],
     };
 
-    catalog.products.unshift(product);
-    await writeCatalog(catalog);
+    await saveProduct(product);
 
     const session = await getAdminSession();
     await recordAuditEvent({
@@ -171,12 +164,13 @@ export async function POST(request: Request) {
       action: "product.create",
       resource: `/api/admin/products/${product.id}`,
       outcome: "success",
-      details: { category: product.category, status: product.status },
+      details: { category: product.category, status: product.status ?? "published" },
     });
 
     return NextResponse.json({ product }, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to save saree.";
-    return NextResponse.json({ error: message }, { status: 400 });
+    const statusCode = message.includes("not configured") ? 503 : 400;
+    return NextResponse.json({ error: message }, { status: statusCode });
   }
 }

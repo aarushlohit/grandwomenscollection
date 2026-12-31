@@ -1,6 +1,6 @@
 # Grand Women's Collections
 
-Secure boutique commerce built with Next.js, Firebase Authentication, Firestore, Storage, Cloud Functions, Razorpay, provider-fallback AI, and a separate Firebase honeypot codebase.
+Boutique commerce built with Next.js (Vercel), Firebase Authentication, Cloud Firestore (Spark free tier), Cloudinary image uploads, and direct WhatsApp order checkout.
 
 ## Local verification
 

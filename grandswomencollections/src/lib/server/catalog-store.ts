@@ -1,7 +1,6 @@
-import { promises as fs } from "node:fs";
-import path from "node:path";
-import crypto from "node:crypto";
-import { categories as seedCategories, products as seedProducts } from "@/lib/data/catalog";
+import { FieldValue } from "firebase-admin/firestore";
+import { revalidateTag } from "next/cache";
+import { getAdminDb } from "@/lib/server/firebase-admin";
 import type { Category, Product } from "@/types";
 
 export interface CatalogData {
@@ -9,43 +8,21 @@ export interface CatalogData {
   categories: Category[];
 }
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const CATALOG_FILE = path.join(DATA_DIR, "catalog.json");
-const UPLOADS_DIR = path.join(DATA_DIR, "uploads");
+const PRODUCTS_COLLECTION = "products";
+const CATEGORIES_COLLECTION = "categories";
+const CACHE_TTL_MS = 60_000; // 60s in-memory TTL protects Spark 50k/day Firestore read cap.
 
-const ALLOWED_IMAGE_TYPES = new Map<string, string>([
-  ["image/jpeg", ".jpg"],
-  ["image/png", ".png"],
-  ["image/webp", ".webp"],
-]);
+let cachedCatalog: CatalogData | null = null;
+let cacheExpiresAt = 0;
 
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
-
-function detectImageExtensionFromBytes(buffer: Buffer): ".jpg" | ".png" | ".webp" | null {
-  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-    return ".jpg";
+export function clearCatalogCache(): void {
+  cachedCatalog = null;
+  cacheExpiresAt = 0;
+  try {
+    revalidateTag("catalog");
+  } catch {
+    // Safe outside Next.js request context.
   }
-  if (
-    buffer.length >= 8 &&
-    buffer[0] === 0x89 &&
-    buffer[1] === 0x50 &&
-    buffer[2] === 0x4e &&
-    buffer[3] === 0x47 &&
-    buffer[4] === 0x0d &&
-    buffer[5] === 0x0a &&
-    buffer[6] === 0x1a &&
-    buffer[7] === 0x0a
-  ) {
-    return ".png";
-  }
-  if (
-    buffer.length >= 12 &&
-    buffer.toString("ascii", 0, 4) === "RIFF" &&
-    buffer.toString("ascii", 8, 12) === "WEBP"
-  ) {
-    return ".webp";
-  }
-  return null;
 }
 
 export function slugify(value: string): string {
@@ -56,89 +33,184 @@ export function slugify(value: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
-async function ensureDirectories() {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  await fs.mkdir(UPLOADS_DIR, { recursive: true });
-}
+function normalizeProduct(id: string, data: Record<string, unknown>): Product {
+  const pricePaise = typeof data.pricePaise === "number" ? data.pricePaise : undefined;
+  const price =
+    typeof data.price === "number"
+      ? data.price
+      : pricePaise !== undefined
+        ? Math.round(pricePaise / 100)
+        : 0;
+  const compareAtPricePaise =
+    typeof data.compareAtPricePaise === "number" ? data.compareAtPricePaise : undefined;
+  const compareAtPrice =
+    typeof data.compareAtPrice === "number"
+      ? data.compareAtPrice
+      : compareAtPricePaise !== undefined
+        ? Math.round(compareAtPricePaise / 100)
+        : undefined;
+  const status: "published" | "draft" =
+    data.status === "draft" || data.active === false ? "draft" : "published";
 
-export async function readCatalog(): Promise<CatalogData> {
-  await ensureDirectories();
-  try {
-    const raw = await fs.readFile(CATALOG_FILE, "utf-8");
-    const parsed = JSON.parse(raw) as Partial<CatalogData>;
-    if (Array.isArray(parsed.products) && Array.isArray(parsed.categories)) {
-      return {
-        products: parsed.products,
-        categories: parsed.categories,
-      };
-    }
-  } catch {
-    // Seed from existing static catalog on first run or missing file.
-  }
+  const createdAtRaw = data.createdAt;
+  const createdAt =
+    typeof createdAtRaw === "string"
+      ? createdAtRaw
+      : createdAtRaw && typeof (createdAtRaw as { toDate?: () => Date }).toDate === "function"
+        ? (createdAtRaw as { toDate: () => Date }).toDate().toISOString()
+        : undefined;
 
-  const initial: CatalogData = {
-    products: seedProducts,
-    categories: seedCategories,
+  return {
+    id: typeof data.id === "string" ? data.id : id,
+    slug: typeof data.slug === "string" ? data.slug : id,
+    title: typeof data.title === "string" ? data.title : "Untitled",
+    subtitle: typeof data.subtitle === "string" ? data.subtitle : "",
+    price,
+    ...(compareAtPrice && compareAtPrice > price ? { compareAtPrice } : {}),
+    category: typeof data.category === "string" ? data.category : "",
+    collection: typeof data.collection === "string" ? data.collection : "",
+    tags: Array.isArray(data.tags) ? (data.tags as string[]) : [],
+    colors:
+      Array.isArray(data.colors) && data.colors.length > 0
+        ? (data.colors as Product["colors"])
+        : ["Gold"],
+    sizes:
+      Array.isArray(data.sizes) && data.sizes.length > 0
+        ? (data.sizes as Product["sizes"])
+        : ["Free Size"],
+    stock: typeof data.stock === "number" ? data.stock : 0,
+    featured: Boolean(data.featured),
+    status,
+    ...(createdAt ? { createdAt } : {}),
+    rating: typeof data.rating === "number" ? data.rating : 5.0,
+    reviewCount: typeof data.reviewCount === "number" ? data.reviewCount : 0,
+    images: Array.isArray(data.images) ? (data.images as Product["images"]) : [],
+    description: typeof data.description === "string" ? data.description : "",
+    specifications: Array.isArray(data.specifications)
+      ? (data.specifications as string[])
+      : [],
   };
-  await writeCatalog(initial);
-  return initial;
 }
 
-export async function writeCatalog(data: CatalogData): Promise<void> {
-  await ensureDirectories();
-  const tempFile = `${CATALOG_FILE}.${crypto.randomUUID()}.tmp`;
-  await fs.writeFile(tempFile, JSON.stringify(data, null, 2), "utf-8");
-  await fs.rename(tempFile, CATALOG_FILE);
+function normalizeCategory(id: string, data: Record<string, unknown>): Category {
+  return {
+    id: typeof data.id === "string" ? data.id : id,
+    slug: typeof data.slug === "string" ? data.slug : id,
+    title: typeof data.title === "string" ? data.title : id,
+    description: typeof data.description === "string" ? data.description : "",
+    image: typeof data.image === "string" ? data.image : "",
+  };
 }
 
-export async function saveUploadedImage(file: File): Promise<string> {
-  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-    throw new Error("Please upload a valid JPG, PNG, or WebP image.");
-  }
-  if (file.size <= 0) {
-    throw new Error("The selected image file is empty.");
-  }
-  if (file.size > MAX_IMAGE_BYTES) {
-    throw new Error("Image must be 10 MB or smaller.");
-  }
-
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const detectedExt = detectImageExtensionFromBytes(buffer);
-  if (!detectedExt) {
-    throw new Error("Uploaded file content is not a valid JPG, PNG, or WebP image.");
+/**
+ * Cached Firestore catalog reader. Intentionally returns empty arrays when
+ * Firestore contains no products/categories (no hardcoded demo items).
+ */
+export async function readCatalog(options?: { bypassCache?: boolean }): Promise<CatalogData> {
+  const now = Date.now();
+  if (!options?.bypassCache && cachedCatalog && now < cacheExpiresAt) {
+    return cachedCatalog;
   }
 
-  await ensureDirectories();
-  const filename = `saree-${Date.now()}-${crypto.randomBytes(6).toString("hex")}${detectedExt}`;
-  await fs.writeFile(path.join(UPLOADS_DIR, filename), buffer);
-  return `/api/uploads/${filename}`;
-}
+  const db = getAdminDb();
+  if (!db) {
+    return { products: [], categories: [] };
+  }
 
-export async function deleteUploadedImageIfManaged(imageUrl: string | undefined): Promise<void> {
-  if (!imageUrl || !imageUrl.startsWith("/api/uploads/")) return;
-  const filename = path.basename(imageUrl);
-  if (!/^saree-[0-9]+-[a-f0-9]+\.(jpg|png|webp)$/.test(filename)) return;
   try {
-    await fs.unlink(path.join(UPLOADS_DIR, filename));
-  } catch {
-    // Ignore missing file on cleanup.
+    const [prodSnap, catSnap] = await Promise.all([
+      db.collection(PRODUCTS_COLLECTION).get(),
+      db.collection(CATEGORIES_COLLECTION).get(),
+    ]);
+
+    const products = prodSnap.docs
+      .map((doc) => normalizeProduct(doc.id, doc.data() as Record<string, unknown>))
+      .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+
+    const categories = catSnap.docs
+      .map((doc) => normalizeCategory(doc.id, doc.data() as Record<string, unknown>))
+      .sort((a, b) => a.title.localeCompare(b.title));
+
+    const result: CatalogData = { products, categories };
+    cachedCatalog = result;
+    cacheExpiresAt = now + CACHE_TTL_MS;
+    return result;
+  } catch (err) {
+    console.error("[catalog-store] Firestore read failed:", err);
+    return cachedCatalog ?? { products: [], categories: [] };
   }
 }
 
-export function getUploadFilePath(filename: string): string | null {
-  if (!/^[a-zA-Z0-9._-]+$/.test(filename)) return null;
-  if (filename.includes("..")) return null;
-  const ext = path.extname(filename).toLowerCase();
-  if (![".jpg", ".jpeg", ".png", ".webp"].includes(ext)) return null;
-  const resolved = path.resolve(UPLOADS_DIR, path.basename(filename));
-  const baseDir = path.resolve(UPLOADS_DIR) + path.sep;
-  if (!resolved.startsWith(baseDir)) return null;
-  return resolved;
+/**
+ * Batched point-read lookup (`db.getAll` — Firestore's join equivalent) so checkout
+ * and order APIs fetch only the requested product documents instead of scanning all.
+ */
+export async function getProductsByIds(productIds: string[]): Promise<Map<string, Product>> {
+  const uniqueIds = [...new Set(productIds.filter((id) => /^[a-zA-Z0-9_-]{1,128}$/.test(id)))];
+  const map = new Map<string, Product>();
+  if (uniqueIds.length === 0) return map;
+
+  const db = getAdminDb();
+  if (!db) return map;
+
+  const refs = uniqueIds.map((id) => db.collection(PRODUCTS_COLLECTION).doc(id));
+  const snaps = await db.getAll(...refs);
+  snaps.forEach((snap) => {
+    if (!snap.exists) return;
+    map.set(snap.id, normalizeProduct(snap.id, snap.data() as Record<string, unknown>));
+  });
+  return map;
 }
 
-export function getMimeTypeForExtension(filename: string): string {
-  const ext = path.extname(filename).toLowerCase();
-  if (ext === ".png") return "image/png";
-  if (ext === ".webp") return "image/webp";
-  return "image/jpeg";
+function requireAdminDb() {
+  const db = getAdminDb();
+  if (!db) {
+    throw new Error(
+      "Firestore admin credentials are not configured. Set FIREBASE_ADMIN_CLIENT_EMAIL and FIREBASE_ADMIN_PRIVATE_KEY.",
+    );
+  }
+  return db;
+}
+
+export async function saveProduct(product: Product): Promise<void> {
+  const db = requireAdminDb();
+  const payload: Record<string, unknown> = {
+    ...product,
+    pricePaise: Math.round(product.price * 100),
+    active: product.status !== "draft",
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+  if (product.compareAtPrice && product.compareAtPrice > product.price) {
+    payload.compareAtPricePaise = Math.round(product.compareAtPrice * 100);
+  } else {
+    payload.compareAtPrice = FieldValue.delete();
+    payload.compareAtPricePaise = FieldValue.delete();
+  }
+  await db.collection(PRODUCTS_COLLECTION).doc(product.id).set(payload, { merge: true });
+  clearCatalogCache();
+}
+
+export async function deleteProduct(productId: string): Promise<void> {
+  const db = requireAdminDb();
+  await db.collection(PRODUCTS_COLLECTION).doc(productId).delete();
+  clearCatalogCache();
+}
+
+export async function saveCategory(category: Category): Promise<void> {
+  const db = requireAdminDb();
+  await db.collection(CATEGORIES_COLLECTION).doc(category.id).set(
+    {
+      ...category,
+      active: true,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true },
+  );
+  clearCatalogCache();
+}
+
+export async function deleteCategory(categoryId: string): Promise<void> {
+  const db = requireAdminDb();
+  await db.collection(CATEGORIES_COLLECTION).doc(categoryId).delete();
+  clearCatalogCache();
 }

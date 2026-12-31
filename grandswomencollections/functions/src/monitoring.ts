@@ -20,7 +20,6 @@ import {
 } from "./params";
 import { clientSecurityEventSchema } from "./schemas";
 import { clientIp, enforceRateLimit, sanitizeUserAgent, stableHash, verifyHmacHex } from "./security";
-import { releaseInventoryReservation } from "./payments";
 
 const ONE_DAY_MS = 24 * 60 * 60_000;
 
@@ -370,16 +369,5 @@ export const dailyHealthReport = onSchedule(
       message: `Website: ${health.get("status") ?? "unknown"}\nOrders: ${orders.data().count}\nSecurity events: ${securityEvents.data().count}\nBackup: ${backup.get("status") ?? "unknown"}`,
       email: true,
     });
-  },
-);
-
-export const expireStaleData = onSchedule(
-  { schedule: "every 30 minutes", region: REGION, timeZone: DEFAULT_TIME_ZONE },
-  async () => {
-    const now = Timestamp.now();
-    const staleOrders = await db.collection("orders").where("status", "==", "payment_pending").where("expiresAt", "<=", now).limit(100).get();
-    for (const document of staleOrders.docs) {
-      await releaseInventoryReservation(document.id, "payment_expired");
-    }
   },
 );

@@ -11,8 +11,6 @@ function callable(functionName: string) {
 }
 
 export const backend = {
-  createCheckoutOrder: callable("createCheckoutOrder"),
-  verifyPayment: callable("verifyPayment"),
   submitVerifiedReview: callable("submitVerifiedReview"),
   deleteOwnReview: callable("deleteOwnReview"),
   submitContactRequest: callable("submitContactRequest"),
@@ -21,7 +19,6 @@ export const backend = {
   adminGenerateProductDescription: callable("adminGenerateProductDescription"),
   adminMutateCatalog: callable("adminMutateCatalog"),
   adminUpdateOrderStatus: callable("adminUpdateOrderStatus"),
-  adminRefundOrder: callable("adminRefundOrder"),
   adminSetUserRole: callable("adminSetUserRole"),
   getOperationsDashboard: callable("getOperationsDashboard"),
   getSocDashboard: callable("getSocDashboard"),

@@ -1,2 +1,6 @@
 .opencode
 .env
+.vercel
+.env*
+*firebase-adminsdk*.json
+*service-account*.json

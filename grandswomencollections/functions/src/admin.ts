@@ -2,8 +2,6 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { requireAdmin, requireOperationsAccess, requireSuperAdmin } from "./auth";
 import { writeAuditEvent } from "./audit";
 import { auth, db, FieldValue, REGION, Timestamp } from "./core";
-import { razorpayKeyId, razorpaySecret } from "./params";
-import { createRazorpayRefund } from "./payments";
 import { catalogMutationSchema, orderStatusSchema, roleSchema } from "./schemas";
 import { enforceRateLimit } from "./security";
 
@@ -65,10 +63,13 @@ export const adminUpdateOrderStatus = onCall(
     if (!snapshot.exists) throw new HttpsError("not-found", "Order not found.");
     const currentStatus = snapshot.get("status") as string;
     const transitions: Record<string, string[]> = {
+      whatsapp_pending: ["processing", "cancelled"],
+      pending: ["processing", "cancelled"],
       paid: ["processing"],
       processing: ["shipped"],
       shipped: ["delivered"],
       delivered: [],
+      cancelled: [],
     };
     if (!transitions[currentStatus]?.includes(input.status)) throw new HttpsError("failed-precondition", "This order status transition is not allowed.");
     if (input.status === "shipped" && (!input.trackingNumber || !input.carrier)) {
@@ -77,40 +78,6 @@ export const adminUpdateOrderStatus = onCall(
     await reference.update({ ...input, status: input.status, updatedAt: FieldValue.serverTimestamp(), updatedBy: actorId });
     await writeAuditEvent({ actorId, actorRole, action: "order.status.update", resourceType: "order", resourceId: input.orderId, result: "success", details: { from: currentStatus, to: input.status } });
     return { updated: true };
-  },
-);
-
-export const adminRefundOrder = onCall(
-  { region: REGION, enforceAppCheck: true, consumeAppCheckToken: true, secrets: [razorpayKeyId, razorpaySecret], timeoutSeconds: 30 },
-  async (request) => {
-    const actorRole = requireAdmin(request);
-    const actorId = request.auth!.uid;
-    await enforceRateLimit({ scope: "admin-refund", subject: actorId, limit: 10, windowMs: 60 * 60_000 });
-    const orderId = typeof request.data?.orderId === "string" ? request.data.orderId : "";
-    if (!/^[a-zA-Z0-9_-]{2,128}$/.test(orderId)) throw new HttpsError("invalid-argument", "Invalid order ID.");
-    const reference = db.collection("orders").doc(orderId);
-    const snapshot = await reference.get();
-    if (!snapshot.exists) throw new HttpsError("not-found", "Order not found.");
-    const status = snapshot.get("status") as string;
-    const paymentId = snapshot.get("razorpayPaymentId") as string | undefined;
-    const amountPaise = snapshot.get("amountPaise") as number | undefined;
-    if (!paymentId || !Number.isInteger(amountPaise) || !["paid", "processing", "shipped", "delivered"].includes(status)) {
-      throw new HttpsError("failed-precondition", "This order cannot be refunded.");
-    }
-    if (["initiating", "pending", "processed"].includes(snapshot.get("refundStatus"))) {
-      return { refundRequested: true, refundStatus: snapshot.get("refundStatus"), refundId: snapshot.get("refundId") ?? null };
-    }
-
-    await reference.update({ refundStatus: "initiating", refundRequestedAt: FieldValue.serverTimestamp(), updatedBy: actorId });
-    try {
-      const refundId = await createRazorpayRefund(paymentId, amountPaise!, `refund_${orderId}`);
-      await reference.update({ refundStatus: "pending", refundId, updatedAt: FieldValue.serverTimestamp() });
-      await writeAuditEvent({ actorId, actorRole, action: "order.refund.request", resourceType: "order", resourceId: orderId, result: "success", details: { refundId } });
-      return { refundRequested: true, refundStatus: "pending", refundId };
-    } catch (error) {
-      await reference.update({ refundStatus: "failed", updatedAt: FieldValue.serverTimestamp() });
-      throw error;
-    }
   },
 );
 

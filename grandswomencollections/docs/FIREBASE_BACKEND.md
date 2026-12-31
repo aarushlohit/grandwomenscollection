@@ -6,9 +6,7 @@ The `backend` codebase provides:
 
 - Firebase Auth profile provisioning and custom-claim RBAC.
 - Customer email verification, hashed failed-login telemetry, and explicit throttling for privileged mutations.
-- Server-priced, idempotent Razorpay checkout creation.
-- Constant-time payment and webhook signature verification.
-- Transactional inventory deduction and coupon consumption.
+- Direct WhatsApp order checkout (`wa.me/919171005823`) with optional Firestore order logging (`/api/orders/whatsapp`). Razorpay and online payment gateways have been removed.
 - Verified-purchase reviews.
 - Admin catalog, coupon, banner, order, inventory, and role operations.
 - OpenCode Vision, NVIDIA NIM, then keyword-search AI fallback.
@@ -17,7 +15,7 @@ The `backend` codebase provides:
 - Telegram and SMTP alerts.
 - Scheduled Firestore export initiation and backup status.
 - Signed deployment notifications.
-- A real checkout client that creates an idempotent server-priced order, opens Razorpay Checkout, verifies the returned HMAC server-side, and clears the bag only after verification.
+- Cloudinary signed uploads replace local disk storage and Firebase Storage for Spark free-tier compatibility.
 
 ## Collections
 
@@ -45,9 +43,6 @@ Set `OPENCODE_BASE_URL` and `OPENCODE_MODEL` to the current OpenAI-compatible vi
 Set secrets interactively so values do not appear in shell history:
 
 ```bash
-firebase functions:secrets:set RAZORPAY_KEY_ID --project <staging-project-id>
-firebase functions:secrets:set RAZORPAY_SECRET --project <staging-project-id>
-firebase functions:secrets:set RAZORPAY_WEBHOOK_SECRET --project <staging-project-id>
 firebase functions:secrets:set OPENCODE_API_KEY --project <staging-project-id>
 firebase functions:secrets:set NVIDIA_NIM_API_KEY --project <staging-project-id>
 firebase functions:secrets:set TELEGRAM_BOT_TOKEN --project <staging-project-id>
@@ -66,7 +61,7 @@ npm run test:firebase
 firebase deploy --only functions:backend,firestore:rules,firestore:indexes,storage --project <staging-project-id>
 ```
 
-Set Razorpay's webhook URL to the deployed `razorpayWebhook` URL and subscribe to `payment.captured` plus the refund events used by operations. Use Razorpay test mode until a full order has been paid, reconciled, and refunded in staging.
+Orders are confirmed directly over WhatsApp (`NEXT_PUBLIC_WHATSAPP_NUMBER`); no payment webhook is required.
 
 ## First super-admin
 

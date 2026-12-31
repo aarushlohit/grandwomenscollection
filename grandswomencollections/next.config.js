@@ -1,16 +1,20 @@
-import path from "node:path";
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  outputFileTracingRoot: path.join(process.cwd(), "../.."),
   images: {
+    formats: ["image/avif", "image/webp"],
+    contentDispositionType: "inline",
+    minimumCacheTTL: 2678400,
     unoptimized: process.env.NODE_ENV === "development",
     remotePatterns: [
       {
         protocol: "https",
         hostname: "images.unsplash.com"
+      },
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com"
       }
     ]
   },
@@ -25,15 +29,29 @@ const nextConfig = {
       "object-src 'none'",
       "frame-ancestors 'none'",
       "form-action 'self'",
-      "img-src 'self' data: blob: https://images.unsplash.com https://*.googleusercontent.com https://firebasestorage.googleapis.com",
-      `script-src 'self' 'unsafe-inline'${developmentScriptPolicy} https://checkout.razorpay.com https://www.google.com https://www.gstatic.com`,
+      "img-src 'self' data: blob: https://images.unsplash.com https://res.cloudinary.com https://*.googleusercontent.com",
+      `script-src 'self' 'unsafe-inline'${developmentScriptPolicy} https://apis.google.com https://www.google.com https://www.gstatic.com`,
       "style-src 'self' 'unsafe-inline'",
-      "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://*.google.com https://*.gstatic.com https://api.razorpay.com",
-      "frame-src https://api.razorpay.com https://checkout.razorpay.com https://www.google.com",
+      "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://*.google.com https://*.gstatic.com",
+      "frame-src https://*.firebaseapp.com https://accounts.google.com https://www.google.com",
       "font-src 'self' data:",
       ...(process.env.NODE_ENV === "production" ? ["upgrade-insecure-requests"] : []),
     ].join("; ");
     return [
+      {
+        source: "/.well-known/security.txt",
+        headers: [
+          { key: "Content-Type", value: "text/plain; charset=utf-8" },
+          { key: "Cache-Control", value: "public, max-age=86400" },
+        ]
+      },
+      {
+        source: "/llms.txt",
+        headers: [
+          { key: "Content-Type", value: "text/plain; charset=utf-8" },
+          { key: "Cache-Control", value: "public, max-age=86400" },
+        ]
+      },
       {
         source: "/(.*)",
         headers: [

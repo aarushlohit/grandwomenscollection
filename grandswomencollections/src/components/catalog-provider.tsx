@@ -1,34 +1,50 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { categories as fallbackCategories, products as fallbackProducts } from "@/lib/data/catalog";
-import type { Category, Product } from "@/types";
+import { DEFAULT_STOREFRONT_CONFIG } from "@/lib/storefront-defaults";
+import type { Category, Product, StorefrontConfig } from "@/types";
 
 interface CatalogContextValue {
   products: Product[];
   categories: Category[];
+  storefront: StorefrontConfig;
+  loaded: boolean;
   refresh: () => Promise<void>;
 }
 
 const CatalogContext = createContext<CatalogContextValue>({
-  products: fallbackProducts,
-  categories: fallbackCategories,
+  products: [],
+  categories: [],
+  storefront: DEFAULT_STOREFRONT_CONFIG,
+  loaded: false,
   refresh: async () => {},
 });
 
 export function CatalogProvider({ children }: { children: ReactNode }) {
-  const [products, setProducts] = useState<Product[]>(fallbackProducts);
-  const [categories, setCategories] = useState<Category[]>(fallbackCategories);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [storefront, setStorefront] = useState<StorefrontConfig>(DEFAULT_STOREFRONT_CONFIG);
+  const [loaded, setLoaded] = useState(false);
 
   async function refresh() {
     try {
-      const res = await fetch("/api/catalog", { cache: "no-store" });
-      if (!res.ok) return;
-      const data = (await res.json()) as { products?: Product[]; categories?: Category[] };
-      if (Array.isArray(data.products)) setProducts(data.products);
-      if (Array.isArray(data.categories)) setCategories(data.categories);
+      const [catalogRes, storefrontRes] = await Promise.all([
+        fetch("/api/catalog", { cache: "no-store" }),
+        fetch("/api/storefront", { cache: "no-store" }),
+      ]);
+      if (catalogRes.ok) {
+        const data = (await catalogRes.json()) as { products?: Product[]; categories?: Category[] };
+        if (Array.isArray(data.products)) setProducts(data.products);
+        if (Array.isArray(data.categories)) setCategories(data.categories);
+      }
+      if (storefrontRes.ok) {
+        const data = (await storefrontRes.json()) as { storefront?: StorefrontConfig };
+        if (data.storefront) setStorefront(data.storefront);
+      }
     } catch {
-      // Keep current catalog if network request fails.
+      // Keep current state if network request fails.
+    } finally {
+      setLoaded(true);
     }
   }
 
@@ -37,7 +53,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <CatalogContext.Provider value={{ products, categories, refresh }}>
+    <CatalogContext.Provider value={{ products, categories, storefront, loaded, refresh }}>
       {children}
     </CatalogContext.Provider>
   );

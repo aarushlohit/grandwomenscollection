@@ -101,3 +101,61 @@ export interface Testimonial {
   quote: string;
   avatar: string;
 }
+
+export interface StorefrontCard {
+  id: string;
+  title: string;
+  note: string;
+  copy?: string;
+  image: string;
+  href: string;
+}
+
+export interface StorefrontCollection {
+  id: string;
+  slug: string;
+  title: string;
+  season: string;
+  description: string;
+  image: string;
+}
+
+export interface StorefrontConfig {
+  brandStory: {
+    eyebrow: string;
+    heading: string;
+    emphasis: string;
+    body: string;
+    image: string;
+    badgeValue: string;
+    badgeLabel: string;
+    stats: Array<{ value: string; label: string }>;
+  };
+  bridalEdit: {
+    eyebrow: string;
+    heading: string;
+    emphasis: string;
+    copy: string;
+    image: string;
+    ctaLabel: string;
+    href: string;
+  };
+  houseCollections: StorefrontCard[];
+  legacyCategories: StorefrontCard[];
+  craftItems: Array<{
+    id: string;
+    tag: string;
+    title: string;
+    copy: string;
+    image: string;
+  }>;
+  occasions: StorefrontCard[];
+  philosophy: {
+    eyebrow: string;
+    quote: string;
+    emphasis: string;
+    subtitle: string;
+  };
+  collections: StorefrontCollection[];
+  updatedAt?: string;
+}

@@ -1,6 +1,5 @@
 import crypto from "node:crypto";
-import { promises as fs } from "node:fs";
-import path from "node:path";
+import { getAdminDb } from "@/lib/server/firebase-admin";
 import { getClientIp } from "@/lib/server/rate-limit";
 
 export interface AuditEventInput {
@@ -27,11 +26,11 @@ interface AuditEventRecord {
   details?: Record<string, string | number | boolean | null>;
 }
 
-const SECURITY_DIR = path.join(process.cwd(), "data", "security");
-const AUDIT_LOG_FILE = path.join(SECURITY_DIR, "audit-events.jsonl");
+const AUDIT_LOGS_COLLECTION = "auditLogs";
 
 /**
- * Append-only audit log writer. There is intentionally no update or delete path.
+ * Append-only audit log writer. Stores events in Firestore when configured
+ * and falls back to structured JSON logs on stdout (never writes local files).
  * Never pass plaintext passwords, session cookies, TOTP secrets, or tokens in `details`.
  */
 export async function recordAuditEvent(input: AuditEventInput): Promise<void> {
@@ -51,11 +50,14 @@ export async function recordAuditEvent(input: AuditEventInput): Promise<void> {
     ...(input.details ? { details: input.details } : {}),
   };
 
-  try {
-    await fs.mkdir(SECURITY_DIR, { recursive: true });
-    await fs.appendFile(AUDIT_LOG_FILE, `${JSON.stringify(record)}\n`, "utf8");
-  } catch {
-    // Emit structured JSON fallback to server logs so events are never silently lost.
-    console.info(JSON.stringify({ auditEvent: record }));
+  const db = getAdminDb();
+  if (db) {
+    try {
+      await db.collection(AUDIT_LOGS_COLLECTION).doc(record.id).set(record);
+      return;
+    } catch {
+      // Fall through to structured stdout log.
+    }
   }
+  console.info(JSON.stringify({ auditEvent: record }));
 }

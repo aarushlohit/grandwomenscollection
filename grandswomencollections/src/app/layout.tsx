@@ -5,43 +5,122 @@ import { AuthProvider } from "@/components/auth-provider";
 import { CatalogProvider } from "@/components/catalog-provider";
 import { FloatingAssistant } from "@/components/site/floating-assistant";
 import { SITE_NAME, SITE_TAGLINE } from "@/lib/constants";
+import { serializeJsonLd } from "@/lib/server/security";
 import "./globals.css";
+
+const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://grandwomenscollection.vercel.app";
 
 const serif = Cormorant_Garamond({
   subsets: ["latin"],
   variable: "--font-serif",
-  weight: ["300", "400", "500", "600", "700"]
+  weight: ["300", "400", "500", "600", "700"],
+  display: "swap",
 });
 
 const sans = DM_Sans({
   subsets: ["latin"],
   variable: "--font-sans",
-  weight: ["300", "400", "500", "600", "700"]
+  weight: ["300", "400", "500", "600", "700"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_BASE),
   title: {
-    default: `${SITE_NAME} — Luxury Fashion`,
-    template: `%s | ${SITE_NAME}`
+    default: `${SITE_NAME} — South Indian Silk Sarees & Luxury Fashion`,
+    template: `%s | ${SITE_NAME}`,
   },
-  description: SITE_TAGLINE,
+  description:
+    "Handpicked Kanchipuram silk sarees, bridal lehengas, occasionwear, and temple heritage jewellery curated in Coimbatore, Tamil Nadu, India. Confirm orders directly on WhatsApp with insured Pan-India delivery.",
+  keywords: [
+    "Kanchipuram silk sarees",
+    "bridal sarees Coimbatore",
+    "South Indian luxury fashion",
+    "Grand Women's Collections",
+    "temple jewellery India",
+    "festive lehengas",
+    "pure zari silk sarees",
+    "WhatsApp saree boutique",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   openGraph: {
-    title: SITE_NAME,
+    title: `${SITE_NAME} — South Indian Silk Sarees & Luxury Fashion`,
     description: SITE_TAGLINE,
     type: "website",
-    locale: "en_IN"
+    locale: "en_IN",
+    url: SITE_BASE,
+    siteName: SITE_NAME,
   },
   twitter: {
     card: "summary_large_image",
-    title: SITE_NAME,
-    description: SITE_TAGLINE
-  }
+    title: `${SITE_NAME} — South Indian Silk Sarees & Luxury Fashion`,
+    description: SITE_TAGLINE,
+  },
+};
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "ClothingStore",
+      "@id": `${SITE_BASE}/#store`,
+      name: "Grand Women's Collections",
+      description:
+        "South Indian luxury boutique offering Kanchipuram silk sarees, bridal lehengas, occasionwear, and temple heritage jewellery.",
+      url: SITE_BASE,
+      priceRange: "₹₹₹",
+      currenciesAccepted: "INR",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Coimbatore",
+        addressRegion: "Tamil Nadu",
+        addressCountry: "IN",
+      },
+      geo: {
+        "@type": "GeoCoordinates",
+        latitude: 11.0168,
+        longitude: 76.9558,
+      },
+      areaServed: {
+        "@type": "Country",
+        name: "India",
+      },
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_BASE}/#website`,
+      url: SITE_BASE,
+      name: "Grand Women's Collections",
+      inLanguage: "en-IN",
+      potentialAction: {
+        "@type": "SearchAction",
+        target: `${SITE_BASE}/shop?q={search_term_string}`,
+        "query-input": "required name=search_term_string",
+      },
+    },
+  ],
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en-IN" suppressHydrationWarning>
       <body className={`${serif.variable} ${sans.variable} font-sans`}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        />
         <ThemeProvider>
           <AuthProvider>
             <CatalogProvider>

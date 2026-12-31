@@ -22,20 +22,6 @@ export const addressSchema = z.object({
   country: z.literal("IN"),
 });
 
-export const checkoutSchema = z.object({
-  requestId: z.string().uuid(),
-  items: z.array(cartItemSchema).min(1).max(30),
-  shippingAddress: addressSchema,
-  couponCode: z.string().trim().toUpperCase().max(40).optional(),
-});
-
-export const verifyPaymentSchema = z.object({
-  internalOrderId: id,
-  razorpayOrderId: z.string().trim().min(5).max(128),
-  razorpayPaymentId: z.string().trim().min(5).max(128),
-  signature: z.string().trim().regex(/^[a-f0-9]{64}$/i),
-});
-
 export const reviewSchema = z.object({
   productId: id,
   rating: z.number().int().min(1).max(5),

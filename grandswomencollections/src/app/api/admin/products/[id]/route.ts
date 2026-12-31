@@ -1,31 +1,23 @@
 import { NextResponse } from "next/server";
 import { getAdminSession, requireAdminApi } from "@/lib/server/admin-auth";
 import { recordAuditEvent } from "@/lib/server/audit-log";
+import { deleteProduct, readCatalog, saveProduct } from "@/lib/server/catalog-store";
 import {
-  deleteUploadedImageIfManaged,
-  readCatalog,
-  saveUploadedImage,
-  writeCatalog,
-} from "@/lib/server/catalog-store";
+  deleteCloudinaryImageIfManaged,
+  uploadImageToCloudinary,
+} from "@/lib/server/cloudinary";
+import { isSafeImageUrl, isSameOrigin } from "@/lib/server/security";
 import type { Product, ProductImage } from "@/types";
 
 export const dynamic = "force-dynamic";
-
-function isValidImageUrl(url: string): boolean {
-  if (url.includes("..")) return false;
-  if (url.startsWith("/api/uploads/") || url.startsWith("/images/")) return true;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
 
 export async function PUT(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden cross-origin request." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   const unauthorized = await requireAdminApi();
   if (unauthorized) {
     await recordAuditEvent({
@@ -40,11 +32,10 @@ export async function PUT(
   const { id } = await context.params;
   try {
     const catalog = await readCatalog();
-    const index = catalog.products.findIndex((p) => p.id === id);
-    if (index === -1) {
+    const existing = catalog.products.find((p) => p.id === id);
+    if (!existing) {
       return NextResponse.json({ error: "Saree not found." }, { status: 404 });
     }
-    const existing = catalog.products[index];
     const contentType = request.headers.get("content-type") ?? "";
 
     let rawName = existing.title;
@@ -88,7 +79,7 @@ export async function PUT(
             url: typeof img?.url === "string" ? img.url.trim() : "",
             alt: typeof img?.alt === "string" && img.alt.trim() ? img.alt.trim() : rawName,
           }))
-          .filter((img) => img.url && isValidImageUrl(img.url));
+          .filter((img) => img.url && isSafeImageUrl(img.url));
       }
     } else {
       const formData = await request.formData();
@@ -104,7 +95,7 @@ export async function PUT(
 
       const imageEntry = formData.get("image");
       if (imageEntry instanceof File && imageEntry.size > 0) {
-        const uploadedUrl = await saveUploadedImage(imageEntry);
+        const uploadedUrl = await uploadImageToCloudinary(imageEntry);
         nextImages = [{ url: uploadedUrl, alt: rawName }, ...existing.images.slice(1)];
       } else if (existing.images.length > 0) {
         nextImages = [{ ...existing.images[0], alt: rawName }, ...existing.images.slice(1)];
@@ -138,14 +129,13 @@ export async function PUT(
       title: rawName,
       category: rawCategory,
       price: sellingPrice,
-      compareAtPrice,
+      ...(compareAtPrice ? { compareAtPrice } : { compareAtPrice: undefined }),
       featured,
       status,
       images: nextImages,
     };
 
-    catalog.products[index] = updated;
-    await writeCatalog(catalog);
+    await saveProduct(updated);
 
     const session = await getAdminSession();
     await recordAuditEvent({
@@ -157,20 +147,23 @@ export async function PUT(
       outcome: "success",
     });
 
-    // Clean up any managed images that were removed from this product
-    const stillUsedUrls = new Set(
-      catalog.products.flatMap((p) => p.images.map((i) => i.url)),
+    const otherUrls = new Set(
+      catalog.products
+        .filter((p) => p.id !== id)
+        .flatMap((p) => p.images.map((i) => i.url))
+        .concat(nextImages.map((i) => i.url)),
     );
     for (const oldImg of existing.images) {
-      if (!stillUsedUrls.has(oldImg.url)) {
-        await deleteUploadedImageIfManaged(oldImg.url);
+      if (!otherUrls.has(oldImg.url)) {
+        await deleteCloudinaryImageIfManaged(oldImg.url);
       }
     }
 
     return NextResponse.json({ product: updated });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to update saree.";
-    return NextResponse.json({ error: message }, { status: 400 });
+    const statusCode = message.includes("not configured") ? 503 : 400;
+    return NextResponse.json({ error: message }, { status: statusCode });
   }
 }
 
@@ -178,6 +171,9 @@ export async function DELETE(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden cross-origin request." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   const unauthorized = await requireAdminApi();
   if (unauthorized) {
     await recordAuditEvent({
@@ -192,13 +188,12 @@ export async function DELETE(
   const { id } = await context.params;
   try {
     const catalog = await readCatalog();
-    const index = catalog.products.findIndex((p) => p.id === id);
-    if (index === -1) {
+    const removed = catalog.products.find((p) => p.id === id);
+    if (!removed) {
       return NextResponse.json({ error: "Saree not found." }, { status: 404 });
     }
 
-    const [removed] = catalog.products.splice(index, 1);
-    await writeCatalog(catalog);
+    await deleteProduct(id);
 
     const session = await getAdminSession();
     await recordAuditEvent({
@@ -211,16 +206,20 @@ export async function DELETE(
     });
 
     const stillUsedUrls = new Set(
-      catalog.products.flatMap((p) => p.images.map((i) => i.url)),
+      catalog.products
+        .filter((p) => p.id !== id)
+        .flatMap((p) => p.images.map((i) => i.url)),
     );
     for (const img of removed.images) {
       if (!stillUsedUrls.has(img.url)) {
-        await deleteUploadedImageIfManaged(img.url);
+        await deleteCloudinaryImageIfManaged(img.url);
       }
     }
 
     return NextResponse.json({ deletedId: id });
-  } catch {
-    return NextResponse.json({ error: "Failed to delete saree." }, { status: 500 });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to delete saree.";
+    const statusCode = message.includes("not configured") ? 503 : 500;
+    return NextResponse.json({ error: message }, { status: statusCode });
   }
 }

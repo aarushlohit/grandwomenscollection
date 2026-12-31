@@ -19,6 +19,6 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 ```
 Update `ADMIN_SESSION_SECRET` and redeploy. All previous cookies fail HMAC verification immediately.
 
-## Firebase & Payment Keys
-- Rotate Firebase service accounts in **Google Cloud IAM** and update `FIREBASE_SERVICE_ACCOUNT` in GitHub Actions secrets.
-- Rotate Razorpay API keys and webhook secrets in the **Razorpay Dashboard** and redeploy Cloud Functions.
+## Firebase & Cloudinary Keys
+- Rotate Firebase service accounts in **Google Cloud IAM** and update `FIREBASE_ADMIN_*` / `FIREBASE_SERVICE_ACCOUNT_JSON` in Vercel (and `FIREBASE_SERVICE_ACCOUNT` in GitHub Actions if used).
+- Rotate Cloudinary API keys in the **Cloudinary Console** (Settings → API Keys) and update `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` in Vercel.

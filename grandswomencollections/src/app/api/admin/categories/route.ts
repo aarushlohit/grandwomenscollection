@@ -2,7 +2,8 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getAdminSession, requireAdminApi } from "@/lib/server/admin-auth";
 import { recordAuditEvent } from "@/lib/server/audit-log";
-import { readCatalog, slugify, writeCatalog } from "@/lib/server/catalog-store";
+import { readCatalog, saveCategory, slugify } from "@/lib/server/catalog-store";
+import { isSameOrigin } from "@/lib/server/security";
 import type { Category } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export async function GET() {
   const unauthorized = await requireAdminApi();
   if (unauthorized) return unauthorized;
 
-  const catalog = await readCatalog();
+  const catalog = await readCatalog({ bypassCache: true });
   return NextResponse.json(
     { categories: catalog.categories },
     { headers: { "Cache-Control": "no-store" } },
@@ -19,6 +20,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden cross-origin request." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   const unauthorized = await requireAdminApi();
   if (unauthorized) {
     await recordAuditEvent({
@@ -58,11 +62,10 @@ export async function POST(request: Request) {
       slug: baseSlug,
       title: name,
       description: `Curated ${name.toLowerCase()} collection.`,
-      image: "/images/collection_sarees_1785319884762.png",
+      image: "",
     };
 
-    catalog.categories.push(category);
-    await writeCatalog(catalog);
+    await saveCategory(category);
 
     const session = await getAdminSession();
     await recordAuditEvent({
@@ -75,7 +78,9 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json({ category }, { status: 201 });
-  } catch {
-    return NextResponse.json({ error: "Failed to create category." }, { status: 400 });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to create category.";
+    const statusCode = message.includes("not configured") ? 503 : 400;
+    return NextResponse.json({ error: message }, { status: statusCode });
   }
 }

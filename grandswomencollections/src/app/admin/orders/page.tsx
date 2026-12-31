@@ -10,14 +10,16 @@ import { formatCurrency } from "@/lib/utils";
 
 interface AdminOrder {
   id: string;
-  userId?: string;
+  userId?: string | null;
+  channel?: string;
   status: string;
-  refundStatus?: string;
   amountPaise: number;
   shippingAddress?: { name?: string; city?: string; phone?: string };
 }
 
 const nextStatusMap: Record<string, "processing" | "shipped" | "delivered" | null> = {
+  whatsapp_pending: "processing",
+  pending: "processing",
   paid: "processing",
   processing: "shipped",
   shipped: "delivered",
@@ -67,22 +69,11 @@ export default function AdminOrdersPage() {
     }
   }
 
-  async function refundOrder(orderId: string) {
-    setMessage("");
-    try {
-      await backend.adminRefundOrder({ orderId });
-      setMessage(`Refund requested for order ${orderId}.`);
-      await loadOrders();
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Failed to initiate refund.");
-    }
-  }
-
   return (
     <div className="space-y-6">
       <div>
         <h1 className="font-serif text-5xl">Orders</h1>
-        <p className="mt-2 text-xs text-white/50">Order pipeline with payment state, fulfillment state, and Razorpay refunds.</p>
+        <p className="mt-2 text-xs text-white/50">WhatsApp order inquiries and fulfillment status tracking.</p>
         {message && <p className="mt-3 text-xs text-amber-300">{message}</p>}
       </div>
 
@@ -90,7 +81,7 @@ export default function AdminOrdersPage() {
         <Card className="p-8 text-black">
           {configured
             ? "Sign in with an operations/admin account to manage live orders."
-            : "Firebase is not configured in .env.local yet. Order pipeline connects to Firestore orders and Cloud Functions."}
+            : "Firebase is not configured in .env.local yet. Order logs connect to Firestore orders."}
         </Card>
       ) : loading ? (
         <Card className="p-8 text-black">Loading orders…</Card>
@@ -112,9 +103,9 @@ export default function AdminOrdersPage() {
                   <p className="text-xs font-semibold uppercase tracking-wider text-black/50">#{order.id}</p>
                   <p className="mt-1 font-serif text-2xl">{formatCurrency(Math.round((order.amountPaise ?? 0) / 100))}</p>
                   <p className="mt-1 text-xs text-black/70">
-                    Status: <span className="font-semibold capitalize">{order.status}</span>
-                    {order.refundStatus ? ` · Refund: ${order.refundStatus}` : ""}
-                    {order.shippingAddress?.name ? ` · ${order.shippingAddress.name} (${order.shippingAddress.city})` : ""}
+                    Status: <span className="font-semibold capitalize">{order.status.replaceAll("_", " ")}</span>
+                    {order.channel ? ` · Channel: ${order.channel}` : ""}
+                    {order.shippingAddress?.name ? ` · ${order.shippingAddress.name}${order.shippingAddress.city ? ` (${order.shippingAddress.city})` : ""}` : ""}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -124,14 +115,6 @@ export default function AdminOrdersPage() {
                       className="rounded-full bg-[#171310] px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-white hover:bg-[#b98a3d]"
                     >
                       Mark {nextStatus}
-                    </button>
-                  )}
-                  {!order.refundStatus && ["paid", "processing", "shipped", "delivered"].includes(order.status) && (
-                    <button
-                      onClick={() => void refundOrder(order.id)}
-                      className="rounded-full border border-red-600/30 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-red-700 hover:bg-red-50"
-                    >
-                      Refund
                     </button>
                   )}
                 </div>
