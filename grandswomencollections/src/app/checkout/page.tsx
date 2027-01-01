@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
+import { TURNSTILE_SITE_KEY, TurnstileWidget, type TurnstileHandle } from "@/components/site/turnstile-widget";
 import { useCartStore } from "@/store/use-cart-store";
 import { useCartSync } from "@/components/cart-sync-provider";
 import { useAuth } from "@/components/auth-provider";
@@ -92,6 +93,8 @@ function CheckoutContent() {
   const [paidOnline, setPaidOnline] = useState(false);
   const [whatsappUrl, setWhatsappUrl] = useState("");
   const [payingOnline, setPayingOnline] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileHandle>(null);
 
   useEffect(() => {
     if (!user || prefilled) return;
@@ -176,6 +179,7 @@ function CheckoutContent() {
           couponCode: couponCode.trim().toUpperCase() || undefined,
           saveAddress: true,
           clearCart: true,
+          ...(turnstileToken ? { "cf-turnstile-response": turnstileToken } : {}),
         }),
       });
 
@@ -195,6 +199,7 @@ function CheckoutContent() {
 
       if (!response.ok || !data.orderId) {
         setCheckoutError(data.error || "Unable to save your order right now. Please try again.");
+        turnstileRef.current?.reset();
         setIsSubmitting(false);
         return;
       }
@@ -227,6 +232,7 @@ function CheckoutContent() {
       window.location.href = url;
     } catch {
       setCheckoutError("Network error while saving your order. Your bag is still intact — please retry.");
+      turnstileRef.current?.reset();
       setIsSubmitting(false);
     }
   }
@@ -283,6 +289,7 @@ function CheckoutContent() {
           customer: trimmedCustomer,
           couponCode: couponCode.trim().toUpperCase() || undefined,
           saveAddress: true,
+          ...(turnstileToken ? { "cf-turnstile-response": turnstileToken } : {}),
         }),
       });
 
@@ -298,6 +305,7 @@ function CheckoutContent() {
 
       if (!res.ok || !orderData.orderId || !orderData.razorpayOrderId || !orderData.keyId) {
         setCheckoutError(orderData.error || "Online payment is unavailable right now. Please order on WhatsApp.");
+        turnstileRef.current?.reset();
         setPayingOnline(false);
         return;
       }
@@ -353,17 +361,22 @@ function CheckoutContent() {
           }
         },
         modal: {
-          ondismiss: () => setPayingOnline(false),
+          ondismiss: () => {
+            turnstileRef.current?.reset();
+            setPayingOnline(false);
+          },
         },
       });
 
       rzp.on("payment.failed", (resp) => {
         setCheckoutError(resp.error?.description || "Payment failed or was cancelled. Your bag is still saved.");
+        turnstileRef.current?.reset();
         setPayingOnline(false);
       });
       rzp.open();
     } catch {
       setCheckoutError("Network error while starting Razorpay checkout. Your bag is safe — please retry.");
+      turnstileRef.current?.reset();
       setPayingOnline(false);
     }
   }
@@ -557,6 +570,14 @@ function CheckoutContent() {
                     <p className="mt-3 max-w-xl text-sm leading-6 text-[#716b63]">
                       Pay securely online via Razorpay (UPI, Cards, NetBanking) with instant automated invoice generation — or send your order directly on WhatsApp for personal styling confirmation.
                     </p>
+                    {TURNSTILE_SITE_KEY && (
+                      <TurnstileWidget
+                        ref={turnstileRef}
+                        action="checkout"
+                        onToken={setTurnstileToken}
+                        className="mt-5"
+                      />
+                    )}
                     <div className="mt-7 grid gap-4 sm:grid-cols-2">
                       <button
                         type="button"

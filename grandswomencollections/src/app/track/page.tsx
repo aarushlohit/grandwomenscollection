@@ -1,12 +1,13 @@
 "use client";
 
-import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Loader2, Search, ShieldCheck } from "lucide-react";
 import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
 import { OrderTrackingTimeline } from "@/components/site/order-tracking-timeline";
+import { TURNSTILE_SITE_KEY, TurnstileWidget, type TurnstileHandle } from "@/components/site/turnstile-widget";
 import { useAuth } from "@/components/auth-provider";
 import { useCartStore } from "@/store/use-cart-store";
 import { useCartSync } from "@/components/cart-sync-provider";
@@ -39,6 +40,8 @@ function TrackOrderContent() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<LookupOrderResult | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileHandle>(null);
 
   useEffect(() => {
     if (user) {
@@ -58,7 +61,11 @@ function TrackOrderContent() {
       const res = await fetch("/api/orders/track", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderRef: orderRef.trim(), contact: contact.trim() }),
+        body: JSON.stringify({
+          orderRef: orderRef.trim(),
+          contact: contact.trim(),
+          ...(turnstileToken ? { "cf-turnstile-response": turnstileToken } : {}),
+        }),
       });
       const data = (await res.json()) as { order?: LookupOrderResult; error?: string };
       if (!res.ok || !data.order) {
@@ -70,6 +77,7 @@ function TrackOrderContent() {
       setError("Network error while checking order status. Please retry.");
     } finally {
       setLoading(false);
+      turnstileRef.current?.reset();
     }
   }
 
@@ -157,6 +165,15 @@ function TrackOrderContent() {
             />
           </label>
         </div>
+
+        {TURNSTILE_SITE_KEY && (
+          <TurnstileWidget
+            ref={turnstileRef}
+            action="track_order"
+            onToken={setTurnstileToken}
+            className="mt-4"
+          />
+        )}
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
           <p className="flex items-center gap-1.5 text-xs text-ink/55 dark:text-cream/55">

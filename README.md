@@ -131,6 +131,15 @@ STORE_DEFAULT_HSN=5007
 RESEND_API_KEY=
 INVOICE_FROM_EMAIL=
 
+# Optional: Cloudflare Email Sending fallback (Workers Free: verified recipients; Paid: any recipient)
+CLOUDFLARE_ACCOUNT_ID=
+CLOUDFLARE_EMAIL_API_TOKEN=
+
+# Optional: Cloudflare Turnstile bot verification (Managed mode; Edge Bot Fight Mode is active via DNS)
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET=
+TURNSTILE_HOSTNAMES=gwcdesigns.in,www.gwcdesigns.in
+
 # Optional: Cloudflare edge cache purge on Admin edits
 CLOUDFLARE_ZONE_ID=
 CLOUDFLARE_PURGE_TOKEN=

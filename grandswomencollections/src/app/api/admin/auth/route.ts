@@ -15,6 +15,7 @@ import {
   recordRateLimitFailure,
 } from "@/lib/server/rate-limit";
 import { isSameOrigin } from "@/lib/server/security";
+import { verifyTurnstileToken } from "@/lib/server/turnstile";
 
 export const dynamic = "force-dynamic";
 
@@ -58,19 +59,35 @@ export async function POST(request: Request) {
   let email = "";
   let password = "";
   let totp = "";
+  let turnstileToken = "";
   try {
     const body = (await request.json()) as {
       email?: string;
       password?: string;
       totp?: string;
+      "cf-turnstile-response"?: string;
     };
     email = typeof body?.email === "string" ? body.email : "";
     password = typeof body?.password === "string" ? body.password : "";
     totp = typeof body?.totp === "string" ? body.totp : "";
+    turnstileToken =
+      typeof body?.["cf-turnstile-response"] === "string" ? body["cf-turnstile-response"] : "";
   } catch {
     return NextResponse.json(
       { error: "Invalid login request." },
       { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  const botCheck = await verifyTurnstileToken({
+    request,
+    token: turnstileToken,
+    expectedAction: "admin_login",
+  });
+  if (!botCheck.ok) {
+    return NextResponse.json(
+      { error: "Bot verification failed. Please complete the security check and retry." },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
     );
   }
 

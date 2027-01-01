@@ -8,12 +8,14 @@ import {
   recordRateLimitFailure,
 } from "@/lib/server/rate-limit";
 import { isSameOrigin } from "@/lib/server/security";
+import { verifyTurnstileToken } from "@/lib/server/turnstile";
 
 export const dynamic = "force-dynamic";
 
 const trackSchema = z.object({
   orderRef: z.string().trim().min(4).max(128),
   contact: z.string().trim().min(6).max(160),
+  "cf-turnstile-response": z.string().max(2048).optional(),
 });
 
 export async function POST(request: Request) {
@@ -37,6 +39,18 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Enter a valid Order ID (or Invoice No.) and your email or phone number." },
         { status: 400 },
+      );
+    }
+
+    const botCheck = await verifyTurnstileToken({
+      request,
+      token: parsed.data["cf-turnstile-response"],
+      expectedAction: "track_order",
+    });
+    if (!botCheck.ok) {
+      return NextResponse.json(
+        { error: "Please complete the bot check and try again." },
+        { status: 403 },
       );
     }
 

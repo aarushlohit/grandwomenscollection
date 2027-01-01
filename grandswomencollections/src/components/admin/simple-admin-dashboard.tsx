@@ -17,6 +17,7 @@ import {
   Loader2,
   Lock,
   LogOut,
+  Mail,
   Menu,
   Package,
   Pencil,
@@ -34,10 +35,12 @@ import {
 import { StorefrontEditor } from "@/components/admin/storefront-editor";
 import { SecurityAlertsPanel } from "@/components/admin/security-alerts-panel";
 import { OrdersPanel } from "@/components/admin/orders-panel";
+import { EmailDraftsPanel } from "@/components/admin/email-drafts-panel";
+import { TURNSTILE_SITE_KEY, TurnstileWidget, type TurnstileHandle } from "@/components/site/turnstile-widget";
 import type { Category, Product, ProductImage } from "@/types";
 import { formatCurrency } from "@/lib/utils";
 
-type ActiveTab = "dashboard" | "orders" | "sarees" | "categories" | "featured" | "storefront" | "security" | "settings";
+type ActiveTab = "dashboard" | "orders" | "emails" | "sarees" | "categories" | "featured" | "storefront" | "security" | "settings";
 type SortOption = "newest" | "oldest" | "price-asc" | "price-desc";
 type VisibilityFilter = "all" | "published" | "draft";
 
@@ -89,6 +92,8 @@ export function SimpleAdminDashboard() {
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileHandle>(null);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>("dashboard");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -215,7 +220,11 @@ export function SimpleAdminDashboard() {
       const res = await fetch("/api/admin/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), password }),
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+          ...(turnstileToken ? { "cf-turnstile-response": turnstileToken } : {}),
+        }),
       });
       const data = (await res.json()) as {
         authenticated?: boolean;
@@ -233,6 +242,7 @@ export function SimpleAdminDashboard() {
       setAuthError("Unable to reach server. Please try again.");
     } finally {
       setLoggingIn(false);
+      turnstileRef.current?.reset();
     }
   }
 
@@ -915,6 +925,16 @@ export function SimpleAdminDashboard() {
               />
             </div>
 
+            {TURNSTILE_SITE_KEY && (
+              <TurnstileWidget
+                ref={turnstileRef}
+                action="admin_login"
+                theme="light"
+                onToken={setTurnstileToken}
+                className="flex justify-center"
+              />
+            )}
+
             {authError && (
               <div className="flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2.5 text-xs text-red-700">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -950,6 +970,7 @@ export function SimpleAdminDashboard() {
   }> = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { id: "orders", label: "Orders & Tracking", icon: Package },
+    { id: "emails", label: "Email Drafts", icon: Mail },
     { id: "sarees", label: "All Sarees", icon: ShoppingBag, count: products.length },
     { id: "categories", label: "Categories", icon: FolderOpen, count: categories.length },
     { id: "featured", label: "Featured Sarees", icon: Star, count: featuredProducts.length },
@@ -1486,6 +1507,8 @@ export function SimpleAdminDashboard() {
 
           {activeTab === "orders" && <OrdersPanel />}
 
+          {activeTab === "emails" && <EmailDraftsPanel />}
+
           {activeTab === "storefront" && (
             <StorefrontEditor
               onFeedback={(type, text) => (type === "success" ? showSuccess(text) : showError(text))}
@@ -1595,7 +1618,7 @@ export function SimpleAdminDashboard() {
           type="button"
           onClick={() => setMobileMenuOpen(true)}
           className={`flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 text-[10px] font-medium transition ${
-            activeTab === "categories" || activeTab === "featured" || activeTab === "security" || activeTab === "settings"
+            activeTab === "emails" || activeTab === "categories" || activeTab === "featured" || activeTab === "security" || activeTab === "settings"
               ? "text-[#9a7230]"
               : "text-[#6b6259]"
           }`}

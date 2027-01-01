@@ -17,6 +17,7 @@ import {
   recordRateLimitFailure,
 } from "@/lib/server/rate-limit";
 import { isSameOrigin } from "@/lib/server/security";
+import { verifyTurnstileToken } from "@/lib/server/turnstile";
 import { calculateShipping } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +45,7 @@ const createOrderSchema = z.object({
   }),
   couponCode: z.string().trim().max(40).optional().default(""),
   saveAddress: z.boolean().optional().default(true),
+  "cf-turnstile-response": z.string().max(2048).optional(),
 });
 
 export async function POST(request: Request) {
@@ -83,6 +85,18 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       await recordRateLimitFailure([ipKey], 20);
       return NextResponse.json({ error: "Please complete all delivery details accurately." }, { status: 400 });
+    }
+
+    const botCheck = await verifyTurnstileToken({
+      request,
+      token: parsed.data["cf-turnstile-response"],
+      expectedAction: "checkout",
+    });
+    if (!botCheck.ok) {
+      return NextResponse.json(
+        { error: "Please complete the bot check before paying online." },
+        { status: 403 },
+      );
     }
 
     const db = getAdminDb();

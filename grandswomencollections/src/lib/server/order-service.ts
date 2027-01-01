@@ -1,7 +1,11 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/server/firebase-admin";
 import { appendCartHistory, saveCustomerCart, type CartHistoryItemSnapshot } from "@/lib/server/cart-store";
-import { buildOrderEmailHtml, sendResendEmail } from "@/lib/server/email";
+import {
+  buildOrderEmailHtml,
+  buildOrderEmailText,
+  sendTransactionalEmailWithFallback,
+} from "@/lib/server/email";
 import { generateInvoicePdf } from "@/lib/server/invoice-pdf";
 import {
   formatInvoiceNumberFromSeq,
@@ -288,20 +292,25 @@ async function sendInvoiceEmailSafe(order: NormalizedOrderRecord): Promise<void>
   try {
     const pdfBytes = await generateInvoicePdf(order);
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://gwcdesigns.in";
-    const html = buildOrderEmailHtml({
+    const emailInput = {
       heading: "Your order is confirmed",
       customerName: order.shippingAddress?.name || "Valued Customer",
       orderId: order.id,
       invoiceNumber: order.invoiceNumber,
       totalFormatted: formatCurrency(Math.round(order.amountPaise / 100)),
       summaryLine:
-        "Thank you for your payment. Your invoice is attached to this email, and you can track your order anytime using the button below.",
+        "Thank you for your payment. Your receipt/invoice PDF is attached to this email, and you can track your order anytime using the link below.",
       siteUrl,
-    });
-    await sendResendEmail({
+    };
+    await sendTransactionalEmailWithFallback({
+      orderId: order.id,
+      invoiceNumber: order.invoiceNumber,
+      kind: "invoice",
       to: order.customerEmail,
       subject: `Order Confirmed — ${order.invoiceNumber || order.id} | Grand Women's Collections`,
-      html,
+      html: buildOrderEmailHtml(emailInput),
+      text: buildOrderEmailText(emailInput),
+      idempotencyKey: `invoice-${order.id}-${order.invoiceNumber || "na"}`,
       attachments: [
         {
           filename: `GWC-Invoice-${(order.invoiceNumber || order.id).replaceAll("/", "-")}.pdf`,
@@ -455,18 +464,24 @@ export async function updateOrderTrackingAdmin(params: {
       );
     }
     if (params.note?.trim()) summaryParts.push(params.note.trim());
-    void sendResendEmail({
+    const emailInput = {
+      heading: getOrderStatusLabel(updated.status),
+      customerName: updated.shippingAddress?.name || "Valued Customer",
+      orderId: updated.id,
+      invoiceNumber: updated.invoiceNumber,
+      totalFormatted: formatCurrency(Math.round(updated.amountPaise / 100)),
+      summaryLine: summaryParts.join(" "),
+      siteUrl,
+    };
+    void sendTransactionalEmailWithFallback({
+      orderId: updated.id,
+      invoiceNumber: updated.invoiceNumber,
+      kind: "tracking",
       to: updated.customerEmail,
       subject: `Order Update: ${getOrderStatusLabel(updated.status)} — ${updated.invoiceNumber || updated.id}`,
-      html: buildOrderEmailHtml({
-        heading: getOrderStatusLabel(updated.status),
-        customerName: updated.shippingAddress?.name || "Valued Customer",
-        orderId: updated.id,
-        invoiceNumber: updated.invoiceNumber,
-        totalFormatted: formatCurrency(Math.round(updated.amountPaise / 100)),
-        summaryLine: summaryParts.join(" "),
-        siteUrl,
-      }),
+      html: buildOrderEmailHtml(emailInput),
+      text: buildOrderEmailText(emailInput),
+      idempotencyKey: `tracking-${updated.id}-${updated.status}-${updated.tracking.trackingNumber || "none"}`,
     });
   }
 
@@ -543,18 +558,24 @@ export async function recordRefundInFirestore(params: {
 
   if (updated.customerEmail) {
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://gwcdesigns.in";
-    void sendResendEmail({
+    const emailInput = {
+      heading: "Refund Initiated",
+      customerName: updated.shippingAddress?.name || "Valued Customer",
+      orderId: updated.id,
+      invoiceNumber: updated.invoiceNumber,
+      totalFormatted: formatCurrency(Math.round(params.refund.amountPaise / 100)),
+      summaryLine: `A refund of ${formatCurrency(Math.round(params.refund.amountPaise / 100))} has been recorded for your order (${params.refund.reason}). Bank/UPI settlements typically reflect within 5–7 business days.`,
+      siteUrl,
+    };
+    void sendTransactionalEmailWithFallback({
+      orderId: updated.id,
+      invoiceNumber: updated.invoiceNumber,
+      kind: "refund",
       to: updated.customerEmail,
       subject: `Refund Update — ${updated.invoiceNumber || updated.id} | Grand Women's Collections`,
-      html: buildOrderEmailHtml({
-        heading: "Refund Initiated",
-        customerName: updated.shippingAddress?.name || "Valued Customer",
-        orderId: updated.id,
-        invoiceNumber: updated.invoiceNumber,
-        totalFormatted: formatCurrency(Math.round(params.refund.amountPaise / 100)),
-        summaryLine: `A refund of ${formatCurrency(Math.round(params.refund.amountPaise / 100))} has been recorded for your order (${params.refund.reason}). Bank/UPI settlements typically reflect within 5–7 business days.`,
-        siteUrl,
-      }),
+      html: buildOrderEmailHtml(emailInput),
+      text: buildOrderEmailText(emailInput),
+      idempotencyKey: `refund-${updated.id}-${params.refund.id}`,
     });
   }
 

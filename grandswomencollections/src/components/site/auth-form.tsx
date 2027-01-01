@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   GoogleAuthProvider,
@@ -14,6 +14,7 @@ import { ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
 import { backend } from "@/lib/firebase/backend";
 import { safeNextPath } from "@/lib/safe-redirect";
+import { TURNSTILE_SITE_KEY, TurnstileWidget, type TurnstileHandle } from "@/components/site/turnstile-widget";
 
 const authMessages: Record<string, string> = {
   "auth/invalid-credential": "The email or password does not match our records.",
@@ -87,6 +88,8 @@ export function AuthForm({
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileHandle>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -99,7 +102,11 @@ export function AuthForm({
           const adminRes = await fetch("/api/admin/auth", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: email.trim(), password }),
+            body: JSON.stringify({
+              email: email.trim(),
+              password,
+              ...(turnstileToken ? { "cf-turnstile-response": turnstileToken } : {}),
+            }),
           });
           if (adminRes.ok) {
             const adminData = (await adminRes.json()) as {
@@ -140,6 +147,7 @@ export function AuthForm({
       );
     } finally {
       setLoading(false);
+      turnstileRef.current?.reset();
     }
   }
 
@@ -212,6 +220,13 @@ export function AuthForm({
           </button>
         </div>
         {mode === "register" && <p className="-mt-3 text-xs leading-5 text-[#716b63]">At least 12 characters. Your wardrobe stays private.</p>}
+        {mode === "login" && TURNSTILE_SITE_KEY && (
+          <TurnstileWidget
+            ref={turnstileRef}
+            action="admin_login"
+            onToken={setTurnstileToken}
+          />
+        )}
         {error && <p role="alert" className="border-y border-[#9a3f32]/20 bg-[#9a3f32]/5 px-1 py-3 text-sm text-[#81372d] dark:text-[#f2b8ae]">{error}</p>}
         <button
           disabled={busy}
