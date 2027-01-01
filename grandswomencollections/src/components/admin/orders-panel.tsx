@@ -288,7 +288,7 @@ export function OrdersPanel() {
     if (order.tracking.courierName) lines.push(`Courier: ${order.tracking.courierName}`);
     if (order.tracking.trackingNumber) lines.push(`Tracking No: ${order.tracking.trackingNumber}`);
     if (order.tracking.trackingUrl) lines.push(`Courier Link: ${order.tracking.trackingUrl}`);
-    lines.push(`Track anytime: https://gwcdesigns.com/track?orderId=${encodeURIComponent(order.id)}`);
+    lines.push(`Track anytime: https://gwcdesigns.in/track?orderId=${encodeURIComponent(order.id)}`);
     return `https://wa.me/${target}?text=${encodeURIComponent(lines.join("\n"))}`;
   }
 

@@ -287,7 +287,7 @@ export async function finalizePaidOrder(params: {
 async function sendInvoiceEmailSafe(order: NormalizedOrderRecord): Promise<void> {
   try {
     const pdfBytes = await generateInvoicePdf(order);
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://gwcdesigns.com";
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://gwcdesigns.in";
     const html = buildOrderEmailHtml({
       heading: "Your order is confirmed",
       customerName: order.shippingAddress?.name || "Valued Customer",
@@ -447,7 +447,7 @@ export async function updateOrderTrackingAdmin(params: {
     updated.customerEmail &&
     (params.status === "shipped" || params.status === "delivered" || params.trackingNumber)
   ) {
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://gwcdesigns.com";
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://gwcdesigns.in";
     const summaryParts = [`Your order status is now "${getOrderStatusLabel(updated.status)}".`];
     if (updated.tracking.courierName || updated.tracking.trackingNumber) {
       summaryParts.push(
@@ -542,7 +542,7 @@ export async function recordRefundInFirestore(params: {
   });
 
   if (updated.customerEmail) {
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://gwcdesigns.com";
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://gwcdesigns.in";
     void sendResendEmail({
       to: updated.customerEmail,
       subject: `Refund Update — ${updated.invoiceNumber || updated.id} | Grand Women's Collections`,

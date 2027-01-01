@@ -285,7 +285,7 @@ export async function generateInvoicePdf(order: InvoiceOrderInput): Promise<Uint
     { x: 44, y: 58, size: 7.8, font, color: muted },
   );
   page.drawText(
-    "Thank you for choosing handpicked heritage craftsmanship. For tracking or support: gwcdesigns.com/track",
+    "Thank you for choosing handpicked heritage craftsmanship. For tracking or support: gwcdesigns.in/track",
     { x: 44, y: 45, size: 7.8, font, color: gold },
   );
 

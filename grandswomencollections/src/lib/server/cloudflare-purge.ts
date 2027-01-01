@@ -5,7 +5,7 @@
 export async function purgeCloudflareCache(paths: string[]): Promise<void> {
   const zoneId = process.env.CLOUDFLARE_ZONE_ID?.trim();
   const token = process.env.CLOUDFLARE_PURGE_TOKEN?.trim();
-  const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://gwcdesigns.com").replace(/\/$/, "");
+  const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://gwcdesigns.in").replace(/\/$/, "");
   if (!zoneId || !token || paths.length === 0) return;
 
   const files = paths.map((p) => (p.startsWith("http") ? p : `${siteBase}${p.startsWith("/") ? p : `/${p}`}`));
