@@ -1,6 +1,7 @@
 import { FieldValue } from "firebase-admin/firestore";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { DEFAULT_STOREFRONT_CONFIG } from "@/lib/storefront-defaults";
+import { purgeCloudflareCache } from "@/lib/server/cloudflare-purge";
 import { getAdminDb } from "@/lib/server/firebase-admin";
 import type { StorefrontConfig } from "@/types";
 
@@ -18,13 +19,10 @@ export function clearStorefrontCache(): void {
   } catch {
     // Safe outside Next.js request context.
   }
+  void purgeCloudflareCache(["/", "/about", "/collections", "/shop", "/api/storefront"]);
 }
 
-/**
- * Reads live storefront settings from Firestore so every Vercel serverless instance
- * stays in sync immediately after an admin update.
- */
-export async function readStorefrontConfig(): Promise<StorefrontConfig> {
+async function fetchStorefrontFromFirestore(): Promise<StorefrontConfig> {
   const db = getAdminDb();
   if (!db) {
     return DEFAULT_STOREFRONT_CONFIG;
@@ -64,6 +62,24 @@ export async function readStorefrontConfig(): Promise<StorefrontConfig> {
   } catch (err) {
     console.error("[storefront-store] Firestore read failed:", err);
     return DEFAULT_STOREFRONT_CONFIG;
+  }
+}
+
+const getCachedStorefront = unstable_cache(
+  fetchStorefrontFromFirestore,
+  ["gwc-storefront-v1"],
+  { tags: ["storefront"], revalidate: 300 },
+);
+
+/**
+ * Cached storefront config read saving Firestore quota at high traffic while
+ * `clearStorefrontCache()` invalidates immediately on every admin edit.
+ */
+export async function readStorefrontConfig(): Promise<StorefrontConfig> {
+  try {
+    return await getCachedStorefront();
+  } catch {
+    return fetchStorefrontFromFirestore();
   }
 }
 

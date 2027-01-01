@@ -1,5 +1,6 @@
 import { FieldValue } from "firebase-admin/firestore";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
+import { purgeCloudflareCache } from "@/lib/server/cloudflare-purge";
 import { getAdminDb } from "@/lib/server/firebase-admin";
 import type { Category, Product } from "@/types";
 
@@ -22,6 +23,7 @@ export function clearCatalogCache(): void {
   } catch {
     // Safe outside Next.js request context.
   }
+  void purgeCloudflareCache(["/", "/shop", "/categories", "/collections", "/api/catalog"]);
 }
 
 export function slugify(value: string): string {
@@ -101,11 +103,7 @@ function normalizeCategory(id: string, data: Record<string, unknown>): Category 
   };
 }
 
-/**
- * Reads live catalog directly from Firestore so every Vercel serverless instance
- * immediately reflects admin product/category changes with zero stale Lambda cache.
- */
-export async function readCatalog(): Promise<CatalogData> {
+async function fetchCatalogFromFirestore(): Promise<CatalogData> {
   const db = getAdminDb();
   if (!db) {
     return { products: [], categories: [] };
@@ -129,6 +127,25 @@ export async function readCatalog(): Promise<CatalogData> {
   } catch (err) {
     console.error("[catalog-store] Firestore read failed:", err);
     return { products: [], categories: [] };
+  }
+}
+
+const getCachedCatalog = unstable_cache(
+  fetchCatalogFromFirestore,
+  ["gwc-catalog-v1"],
+  { tags: ["catalog"], revalidate: 300 },
+);
+
+/**
+ * Cached catalog read cutting Firestore reads by ~99% at high traffic while
+ * `clearCatalogCache()` invalidates immediately whenever an admin edits products or categories.
+ * Note: checkout pricing uses `getProductsByIds()` (always live, never cached).
+ */
+export async function readCatalog(): Promise<CatalogData> {
+  try {
+    return await getCachedCatalog();
+  } catch {
+    return fetchCatalogFromFirestore();
   }
 }
 

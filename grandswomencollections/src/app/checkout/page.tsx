@@ -9,6 +9,8 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  CreditCard,
+  Download,
   ExternalLink,
   Lock,
   MapPin,
@@ -31,9 +33,41 @@ import type { Product } from "@/types";
 const steps = [
   { id: "shipping", label: "Shipping", icon: Truck },
   { id: "address", label: "Address", icon: MapPin },
-  { id: "confirm", label: "WhatsApp", icon: MessageCircle },
-  { id: "success", label: "Sent", icon: PartyPopper },
+  { id: "confirm", label: "Payment", icon: CreditCard },
+  { id: "success", label: "Done", icon: PartyPopper },
 ];
+
+type RazorpayInstance = {
+  open: () => void;
+  on: (event: string, handler: (resp: { error?: { description?: string } }) => void) => void;
+};
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
+  }
+}
+
+function loadRazorpayScript(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]',
+    );
+    if (existing) {
+      existing.addEventListener("load", () => resolve(Boolean(window.Razorpay)));
+      existing.addEventListener("error", () => resolve(false));
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 
 const initialAddress = { name: "", phone: "", line1: "", line2: "", city: "", state: "", postalCode: "" };
 
@@ -54,7 +88,10 @@ function CheckoutContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
   const [confirmedOrderId, setConfirmedOrderId] = useState<string | null>(null);
+  const [confirmedInvoiceNo, setConfirmedInvoiceNo] = useState<string | null>(null);
+  const [paidOnline, setPaidOnline] = useState(false);
   const [whatsappUrl, setWhatsappUrl] = useState("");
+  const [payingOnline, setPayingOnline] = useState(false);
 
   useEffect(() => {
     if (!user || prefilled) return;
@@ -192,6 +229,162 @@ function CheckoutContent() {
       setCheckoutError("Network error while saving your order. Your bag is still intact — please retry.");
       setIsSubmitting(false);
     }
+  }
+
+  async function payWithRazorpay() {
+    if (!user) {
+      setCheckoutError("Please sign in to pay online.");
+      return;
+    }
+    if (!cartItems.length) {
+      setCheckoutError("Your bag is empty.");
+      return;
+    }
+    if (!addressIsValid) {
+      setCurrentStep(1);
+      setCheckoutError("Complete the delivery address before continuing.");
+      return;
+    }
+
+    setPayingOnline(true);
+    setCheckoutError("");
+    try {
+      const token = await getIdToken();
+      if (!token) {
+        setCheckoutError("Your session expired. Please sign in again.");
+        setPayingOnline(false);
+        return;
+      }
+
+      const loaded = await loadRazorpayScript();
+      if (!loaded || !window.Razorpay) {
+        setCheckoutError("Could not load Razorpay Checkout. Check your connection or use Order on WhatsApp.");
+        setPayingOnline(false);
+        return;
+      }
+
+      const trimmedCustomer = Object.fromEntries(
+        Object.entries(address).map(([key, value]) => [key, value.trim()]),
+      );
+
+      const res = await fetch("/api/razorpay/order", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          items: cartItems.map((item) => ({
+            productId: item.productId,
+            quantity: item.quantity,
+            size: item.size,
+            color: item.color,
+          })),
+          customer: trimmedCustomer,
+          couponCode: couponCode.trim().toUpperCase() || undefined,
+          saveAddress: true,
+        }),
+      });
+
+      const orderData = (await res.json()) as {
+        orderId?: string;
+        razorpayOrderId?: string;
+        keyId?: string;
+        amountPaise?: number;
+        currency?: string;
+        prefill?: { name?: string; email?: string; contact?: string };
+        error?: string;
+      };
+
+      if (!res.ok || !orderData.orderId || !orderData.razorpayOrderId || !orderData.keyId) {
+        setCheckoutError(orderData.error || "Online payment is unavailable right now. Please order on WhatsApp.");
+        setPayingOnline(false);
+        return;
+      }
+
+      const rzp = new window.Razorpay({
+        key: orderData.keyId,
+        amount: orderData.amountPaise,
+        currency: orderData.currency || "INR",
+        name: "Grand Women's Collections",
+        description: `Order #${orderData.orderId}`,
+        order_id: orderData.razorpayOrderId,
+        prefill: orderData.prefill,
+        theme: { color: "#9a7230" },
+        handler: async (resp: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          try {
+            const verifyRes = await fetch("/api/razorpay/verify", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({
+                orderId: orderData.orderId,
+                ...resp,
+              }),
+            });
+            const verifyData = (await verifyRes.json()) as {
+              verified?: boolean;
+              invoiceNumber?: string;
+              error?: string;
+            };
+            if (!verifyRes.ok || !verifyData.verified) {
+              setCheckoutError(
+                verifyData.error || "Payment captured but verification delayed. Check Your Orders shortly.",
+              );
+              setPayingOnline(false);
+              return;
+            }
+            setConfirmedOrderId(orderData.orderId ?? null);
+            setConfirmedInvoiceNo(verifyData.invoiceNumber ?? null);
+            setPaidOnline(true);
+            clearCart();
+            void refreshAccountCart();
+            setCurrentStep(3);
+            setPayingOnline(false);
+          } catch {
+            setCheckoutError("Payment succeeded — please refresh Your Orders in a moment to view your invoice.");
+            setPayingOnline(false);
+          }
+        },
+        modal: {
+          ondismiss: () => setPayingOnline(false),
+        },
+      });
+
+      rzp.on("payment.failed", (resp) => {
+        setCheckoutError(resp.error?.description || "Payment failed or was cancelled. Your bag is still saved.");
+        setPayingOnline(false);
+      });
+      rzp.open();
+    } catch {
+      setCheckoutError("Network error while starting Razorpay checkout. Your bag is safe — please retry.");
+      setPayingOnline(false);
+    }
+  }
+
+  async function downloadConfirmedInvoice() {
+    if (!confirmedOrderId) return;
+    const token = await getIdToken();
+    if (!token) return;
+    const res = await fetch(`/api/orders/${encodeURIComponent(confirmedOrderId)}/invoice`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `GWC-Invoice-${(confirmedInvoiceNo || confirmedOrderId).replace(/[^a-zA-Z0-9_-]/g, "-")}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
 
   return (
@@ -360,12 +553,39 @@ function CheckoutContent() {
                 )}
                 {currentStep === 2 && (
                   <Step key="confirm">
-                    <h2 className="font-serif text-4xl font-light">Complete order on WhatsApp</h2>
+                    <h2 className="font-serif text-4xl font-light">Choose how to complete your order</h2>
                     <p className="mt-3 max-w-xl text-sm leading-6 text-[#716b63]">
-                      We do not charge online on the website. Clicking below saves your order reference to your account history and opens WhatsApp with your selected pieces, total, and delivery address ready to send.
+                      Pay securely online via Razorpay (UPI, Cards, NetBanking) with instant automated invoice generation — or send your order directly on WhatsApp for personal styling confirmation.
                     </p>
-                    <div className="mt-7 border-y border-[#281e16]/12 py-5 text-[10px] uppercase tracking-[0.16em] text-[#716b63] dark:border-white/12">
-                      No online payment required · Confirm on WhatsApp · Saved to order history
+                    <div className="mt-7 grid gap-4 sm:grid-cols-2">
+                      <button
+                        type="button"
+                        disabled={payingOnline || isSubmitting || !cartItems.length}
+                        onClick={() => void payWithRazorpay()}
+                        className="flex min-h-16 flex-col items-start justify-center rounded-2xl border border-[#b98a3d] bg-[#241b16] px-6 py-4 text-left text-[#f7f4ed] transition hover:bg-[#9b722f] disabled:opacity-50 dark:bg-[#f7f4ed] dark:text-[#171310]"
+                      >
+                        <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em]">
+                          <CreditCard className="h-4 w-4" />
+                          {payingOnline ? "Opening Razorpay…" : "Pay Online (Razorpay)"}
+                        </span>
+                        <span className="mt-1 text-[11px] opacity-75">
+                          UPI · Cards · Instant Invoice PDF
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={payingOnline || isSubmitting || !cartItems.length}
+                        onClick={() => void placeWhatsAppOrder()}
+                        className="flex min-h-16 flex-col items-start justify-center rounded-2xl border border-[#1f6f4a] bg-[#1f6f4a] px-6 py-4 text-left text-white transition hover:bg-[#185a3b] disabled:opacity-50"
+                      >
+                        <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em]">
+                          <MessageCircle className="h-4 w-4" />
+                          {isSubmitting ? "Opening WhatsApp…" : "Order on WhatsApp"}
+                        </span>
+                        <span className="mt-1 text-[11px] opacity-85">
+                          Confirm availability · Pay UPI / COD
+                        </span>
+                      </button>
                     </div>
                   </Step>
                 )}
@@ -377,20 +597,40 @@ function CheckoutContent() {
                     className="py-10 text-center"
                   >
                     <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-700/10 text-emerald-700">
-                      <MessageCircle className="h-10 w-10" />
+                      {paidOnline ? <Check className="h-10 w-10" /> : <MessageCircle className="h-10 w-10" />}
                     </div>
-                    <h2 className="mt-6 font-serif text-4xl">Opening WhatsApp.</h2>
+                    <h2 className="mt-6 font-serif text-4xl">
+                      {paidOnline ? "Order Confirmed." : "Opening WhatsApp."}
+                    </h2>
                     <p className="mt-3 text-sm text-[#716b63]">
-                      {confirmedOrderId ? (
+                      {confirmedInvoiceNo && (
                         <>
-                          Your order reference is{" "}
+                          Invoice{" "}
+                          <span className="font-semibold text-[#171310] dark:text-[#f7f4ed]">{confirmedInvoiceNo}</span>{" "}
+                          is ready.{" "}
+                        </>
+                      )}
+                      {confirmedOrderId && (
+                        <>
+                          Order reference:{" "}
                           <span className="font-semibold text-[#171310] dark:text-[#f7f4ed]">{confirmedOrderId}</span>.{" "}
                         </>
-                      ) : null}
-                      It is saved under your account orders and cart history. If WhatsApp did not open automatically, tap below.
+                      )}
+                      {paidOnline
+                        ? "You can download your invoice PDF or track dispatch status anytime."
+                        : "It is saved under your account orders and cart history. If WhatsApp did not open automatically, tap below."}
                     </p>
                     <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                      {whatsappUrl && (
+                      {paidOnline && confirmedOrderId && (
+                        <button
+                          type="button"
+                          onClick={() => void downloadConfirmedInvoice()}
+                          className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#241b16] px-7 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#f7f4ed] hover:bg-[#9b722f] dark:bg-[#f7f4ed] dark:text-[#171310]"
+                        >
+                          <Download className="h-4 w-4" /> Download Invoice PDF
+                        </button>
+                      )}
+                      {!paidOnline && whatsappUrl && (
                         <a
                           href={whatsappUrl}
                           target="_blank"
@@ -400,11 +640,19 @@ function CheckoutContent() {
                           Open WhatsApp <ExternalLink className="h-3.5 w-3.5" />
                         </a>
                       )}
+                      {confirmedOrderId && (
+                        <Link
+                          href={`/track?orderId=${encodeURIComponent(confirmedOrderId)}`}
+                          className="inline-flex min-h-12 items-center gap-2 rounded-full border border-[#281e16]/20 px-7 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#171310] dark:border-white/20 dark:text-[#f7f4ed]"
+                        >
+                          <Truck className="h-3.5 w-3.5" /> Track Order
+                        </Link>
+                      )}
                       <Link
                         href="/orders"
-                        className="inline-flex min-h-12 items-center rounded-full border border-[#281e16]/20 px-8 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#171310] dark:border-white/20 dark:text-[#f7f4ed]"
+                        className="inline-flex min-h-12 items-center rounded-full border border-[#281e16]/20 px-7 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#171310] dark:border-white/20 dark:text-[#f7f4ed]"
                       >
-                        View order history
+                        View Orders
                       </Link>
                     </div>
                   </motion.div>
@@ -430,25 +678,20 @@ function CheckoutContent() {
                   ) : (
                     <div />
                   )}
-                  <button
-                    disabled={isSubmitting || !cartItems.length || (currentStep === 1 && !addressIsValid)}
-                    onClick={
-                      currentStep === 2
-                        ? () => void placeWhatsAppOrder()
-                        : () => {
-                            setCheckoutError("");
-                            setCurrentStep((step) => Math.min(step + 1, 2));
-                          }
-                    }
-                    className={`flex min-h-14 items-center gap-3 rounded-full px-8 text-[9px] font-semibold uppercase tracking-[0.2em] text-white disabled:cursor-not-allowed disabled:opacity-45 ${
-                      currentStep === 2
-                        ? "bg-[#1f6f4a] hover:bg-[#185a3b]"
-                        : "bg-[#241b16] hover:bg-[#b98a3d] dark:bg-[#f7f4ed] dark:text-[#171310]"
-                    }`}
-                  >
-                    {isSubmitting ? "Redirecting to WhatsApp…" : currentStep === 2 ? "Order on WhatsApp" : "Continue"}
-                    {currentStep === 2 ? <MessageCircle className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
-                  </button>
+                  {currentStep < 2 ? (
+                    <button
+                      disabled={isSubmitting || !cartItems.length || (currentStep === 1 && !addressIsValid)}
+                      onClick={() => {
+                        setCheckoutError("");
+                        setCurrentStep((step) => Math.min(step + 1, 2));
+                      }}
+                      className="flex min-h-14 items-center gap-3 rounded-full bg-[#241b16] px-8 text-[9px] font-semibold uppercase tracking-[0.2em] text-white hover:bg-[#b98a3d] disabled:cursor-not-allowed disabled:opacity-45 dark:bg-[#f7f4ed] dark:text-[#171310]"
+                    >
+                      Continue <ArrowRight className="h-4 w-4" />
+                    </button>
+                  ) : (
+                    <div />
+                  )}
                 </div>
               )}
             </div>

@@ -18,6 +18,7 @@ import {
   Lock,
   LogOut,
   Menu,
+  Package,
   Pencil,
   Plus,
   RefreshCw,
@@ -32,10 +33,11 @@ import {
 } from "lucide-react";
 import { StorefrontEditor } from "@/components/admin/storefront-editor";
 import { SecurityAlertsPanel } from "@/components/admin/security-alerts-panel";
+import { OrdersPanel } from "@/components/admin/orders-panel";
 import type { Category, Product, ProductImage } from "@/types";
 import { formatCurrency } from "@/lib/utils";
 
-type ActiveTab = "dashboard" | "sarees" | "categories" | "featured" | "storefront" | "security" | "settings";
+type ActiveTab = "dashboard" | "orders" | "sarees" | "categories" | "featured" | "storefront" | "security" | "settings";
 type SortOption = "newest" | "oldest" | "price-asc" | "price-desc";
 type VisibilityFilter = "all" | "published" | "draft";
 
@@ -947,6 +949,7 @@ export function SimpleAdminDashboard() {
     count?: number;
   }> = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { id: "orders", label: "Orders & Tracking", icon: Package },
     { id: "sarees", label: "All Sarees", icon: ShoppingBag, count: products.length },
     { id: "categories", label: "Categories", icon: FolderOpen, count: categories.length },
     { id: "featured", label: "Featured Sarees", icon: Star, count: featuredProducts.length },
@@ -1481,6 +1484,8 @@ export function SimpleAdminDashboard() {
             </div>
           )}
 
+          {activeTab === "orders" && <OrdersPanel />}
+
           {activeTab === "storefront" && (
             <StorefrontEditor
               onFeedback={(type, text) => (type === "success" ? showSuccess(text) : showError(text))}
@@ -1563,8 +1568,8 @@ export function SimpleAdminDashboard() {
         {(
           [
             { id: "dashboard", label: "Home", icon: LayoutDashboard },
+            { id: "orders", label: "Orders", icon: Package },
             { id: "sarees", label: "Sarees", icon: ShoppingBag },
-            { id: "categories", label: "Groups", icon: FolderOpen },
             { id: "storefront", label: "Store", icon: Sparkles },
           ] as const
         ).map(({ id, label, icon: Icon }) => {
@@ -1590,7 +1595,7 @@ export function SimpleAdminDashboard() {
           type="button"
           onClick={() => setMobileMenuOpen(true)}
           className={`flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 text-[10px] font-medium transition ${
-            activeTab === "featured" || activeTab === "security" || activeTab === "settings"
+            activeTab === "categories" || activeTab === "featured" || activeTab === "security" || activeTab === "settings"
               ? "text-[#9a7230]"
               : "text-[#6b6259]"
           }`}

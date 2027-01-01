@@ -57,11 +57,23 @@ export interface ClientAccountProfile {
 
 export interface ClientOrderRecord {
   id: string;
+  invoiceNumber?: string;
   status: string;
+  paymentStatus?: string;
   channel: string;
+  razorpayPaymentId?: string;
   amountPaise: number;
   subtotalPaise: number;
   shippingPaise: number;
+  refundedAmountPaise?: number;
+  refunds?: Array<{
+    id: string;
+    razorpayRefundId?: string;
+    amountPaise: number;
+    reason: string;
+    status: string;
+    createdAt: string;
+  }>;
   couponCode: string | null;
   items: Array<{
     productId?: string;
@@ -77,7 +89,20 @@ export interface ClientOrderRecord {
   shippingAddress: Partial<ClientSavedAddress> | null;
   trackingNumber?: string;
   carrier?: string;
+  tracking?: {
+    courierName?: string;
+    trackingNumber?: string;
+    trackingUrl?: string;
+    estimatedDelivery?: string;
+    events: Array<{
+      status: string;
+      title: string;
+      note?: string;
+      at: string;
+    }>;
+  };
   createdAt: string;
+  paidAt?: string;
 }
 
 export function variantKey(item: Pick<CartItem, "productId" | "size" | "color">): string {

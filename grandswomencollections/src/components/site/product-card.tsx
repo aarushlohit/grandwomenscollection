@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { Heart, Pencil, Star } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { optimizeImageUrl } from "@/lib/image-transform";
 import { useWishlistStore } from "@/store/use-wishlist-store";
 import { useInlineEdit } from "@/components/admin/inline-edit-provider";
 import { EditorialPlaceholder } from "@/components/site/editorial-placeholder";
@@ -33,7 +34,7 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
           {primaryImage?.url ? (
             <>
               <Image
-                src={primaryImage.url}
+                src={optimizeImageUrl(primaryImage.url, 800)}
                 alt={primaryImage.alt || product.title}
                 fill
                 className={`object-cover transition-[transform,opacity] duration-700 ease-luxury group-hover:scale-[1.03] ${secondaryImage?.url ? "group-hover:opacity-0" : ""}`}
@@ -41,7 +42,7 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
               />
               {secondaryImage?.url && (
                 <Image
-                  src={secondaryImage.url}
+                  src={optimizeImageUrl(secondaryImage.url, 800)}
                   alt={secondaryImage.alt || product.title}
                   fill
                   className="scale-[1.015] object-cover opacity-0 transition-[transform,opacity] duration-700 ease-luxury group-hover:scale-100 group-hover:opacity-100"

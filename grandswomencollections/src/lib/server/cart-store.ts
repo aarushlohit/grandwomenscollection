@@ -59,11 +59,23 @@ export interface CustomerProfileData {
 
 export interface CustomerOrderSummary {
   id: string;
+  invoiceNumber?: string;
   status: string;
+  paymentStatus: string;
   channel: string;
+  razorpayPaymentId?: string;
   amountPaise: number;
   subtotalPaise: number;
   shippingPaise: number;
+  refundedAmountPaise: number;
+  refunds: Array<{
+    id: string;
+    razorpayRefundId?: string;
+    amountPaise: number;
+    reason: string;
+    status: string;
+    createdAt: string;
+  }>;
   couponCode: string | null;
   items: Array<{
     productId?: string;
@@ -79,7 +91,20 @@ export interface CustomerOrderSummary {
   shippingAddress: Partial<SavedDeliveryAddress> | null;
   trackingNumber?: string;
   carrier?: string;
+  tracking?: {
+    courierName?: string;
+    trackingNumber?: string;
+    trackingUrl?: string;
+    estimatedDelivery?: string;
+    events: Array<{
+      status: string;
+      title: string;
+      note?: string;
+      at: string;
+    }>;
+  };
   createdAt: string;
+  paidAt?: string;
 }
 
 export const MAX_CART_ITEMS = 50;
@@ -269,13 +294,58 @@ export async function readCustomerOrders(uid: string): Promise<CustomerOrderSumm
     return snap.docs.map((doc) => {
       const data = doc.data() as Record<string, unknown>;
       const rawItems = Array.isArray(data.items) ? data.items : [];
+      const rawTracking = (data.tracking && typeof data.tracking === "object"
+        ? data.tracking
+        : {}) as Record<string, unknown>;
+      const rawEvents = Array.isArray(rawTracking.events) ? rawTracking.events : [];
+      const rawRefunds = Array.isArray(data.refunds) ? data.refunds : [];
+      const createdAt = toIsoString(data.createdAt);
+      const courierName =
+        typeof rawTracking.courierName === "string"
+          ? rawTracking.courierName
+          : typeof data.carrier === "string"
+            ? data.carrier
+            : undefined;
+      const trackingNumber =
+        typeof rawTracking.trackingNumber === "string"
+          ? rawTracking.trackingNumber
+          : typeof data.trackingNumber === "string"
+            ? data.trackingNumber
+            : undefined;
+      const trackingUrl =
+        typeof rawTracking.trackingUrl === "string" ? rawTracking.trackingUrl : undefined;
+      const estimatedDelivery =
+        typeof rawTracking.estimatedDelivery === "string"
+          ? rawTracking.estimatedDelivery
+          : undefined;
       return {
         id: doc.id,
+        ...(typeof data.invoiceNumber === "string" && data.invoiceNumber
+          ? { invoiceNumber: data.invoiceNumber }
+          : {}),
         status: typeof data.status === "string" ? data.status : "whatsapp_pending",
+        paymentStatus: typeof data.paymentStatus === "string" ? data.paymentStatus : "manual_whatsapp",
         channel: typeof data.channel === "string" ? data.channel : "whatsapp",
+        ...(typeof data.razorpayPaymentId === "string"
+          ? { razorpayPaymentId: data.razorpayPaymentId }
+          : {}),
         amountPaise: typeof data.amountPaise === "number" ? data.amountPaise : 0,
         subtotalPaise: typeof data.subtotalPaise === "number" ? data.subtotalPaise : 0,
         shippingPaise: typeof data.shippingPaise === "number" ? data.shippingPaise : 0,
+        refundedAmountPaise:
+          typeof data.refundedAmountPaise === "number" ? data.refundedAmountPaise : 0,
+        refunds: rawRefunds
+          .filter((r): r is Record<string, unknown> => Boolean(r && typeof r === "object"))
+          .map((r) => ({
+            id: typeof r.id === "string" ? r.id : "ref",
+            ...(typeof r.razorpayRefundId === "string"
+              ? { razorpayRefundId: r.razorpayRefundId }
+              : {}),
+            amountPaise: typeof r.amountPaise === "number" ? r.amountPaise : 0,
+            reason: typeof r.reason === "string" ? r.reason : "Refund issued",
+            status: typeof r.status === "string" ? r.status : "processed",
+            createdAt: toIsoString(r.createdAt),
+          })),
         couponCode: typeof data.couponCode === "string" ? data.couponCode : null,
         items: rawItems.map((entry) => {
           const item = (entry ?? {}) as Record<string, unknown>;
@@ -295,9 +365,36 @@ export async function readCustomerOrders(uid: string): Promise<CustomerOrderSumm
           data.shippingAddress && typeof data.shippingAddress === "object"
             ? (data.shippingAddress as Partial<SavedDeliveryAddress>)
             : null,
-        ...(typeof data.trackingNumber === "string" ? { trackingNumber: data.trackingNumber } : {}),
-        ...(typeof data.carrier === "string" ? { carrier: data.carrier } : {}),
-        createdAt: toIsoString(data.createdAt),
+        ...(trackingNumber ? { trackingNumber } : {}),
+        ...(courierName ? { carrier: courierName } : {}),
+        tracking: {
+          ...(courierName ? { courierName } : {}),
+          ...(trackingNumber ? { trackingNumber } : {}),
+          ...(trackingUrl ? { trackingUrl } : {}),
+          ...(estimatedDelivery ? { estimatedDelivery } : {}),
+          events:
+            rawEvents.length > 0
+              ? rawEvents
+                  .filter((ev): ev is Record<string, unknown> => Boolean(ev && typeof ev === "object"))
+                  .map((ev) => ({
+                    status: typeof ev.status === "string" ? ev.status : "updated",
+                    title: typeof ev.title === "string" ? ev.title : "Order update",
+                    ...(typeof ev.note === "string" && ev.note ? { note: ev.note } : {}),
+                    at: toIsoString(ev.at),
+                  }))
+              : [
+                  {
+                    status: typeof data.status === "string" ? data.status : "whatsapp_pending",
+                    title:
+                      data.channel === "razorpay"
+                        ? "Order created"
+                        : "Order placed via WhatsApp",
+                    at: createdAt,
+                  },
+                ],
+        },
+        createdAt,
+        ...(data.paidAt ? { paidAt: toIsoString(data.paidAt) } : {}),
       };
     });
   } catch (err) {

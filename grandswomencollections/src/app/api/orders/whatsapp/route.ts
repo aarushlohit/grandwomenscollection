@@ -117,6 +117,7 @@ export async function POST(request: Request) {
     const totalInr = subtotalInr + shippingInr;
     const totalPaise = Math.round(totalInr * 100);
 
+    const nowIso = new Date().toISOString();
     const ref = db.collection("orders").doc();
     await ref.set({
       userId: customerAuth.uid,
@@ -129,8 +130,19 @@ export async function POST(request: Request) {
       subtotalPaise: Math.round(subtotalInr * 100),
       shippingPaise: Math.round(shippingInr * 100),
       amountPaise: totalPaise,
+      refundedAmountPaise: 0,
+      refunds: [],
       couponCode: parsed.data.couponCode ? parsed.data.couponCode.toUpperCase() : null,
       shippingAddress: parsed.data.customer ?? null,
+      tracking: {
+        events: [
+          {
+            status: "whatsapp_pending",
+            title: "Order placed via WhatsApp",
+            at: nowIso,
+          },
+        ],
+      },
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });

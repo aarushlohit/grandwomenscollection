@@ -4,7 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 const groups = [
   { title: "Shop", links: [["/collections", "Collections"], ["/category/sarees", "Sarees"], ["/category/wedding", "Lehengas"], ["/category/jewelry", "Jewellery"]] },
   { title: "About", links: [["/about", "Our Story"], ["/about#craft", "Craftsmanship"], ["/collections", "Journal"]] },
-  { title: "Help", links: [["/contact", "Contact"], ["/shipping", "Shipping"], ["/returns", "Returns"], ["/faq", "FAQ"]] },
+  { title: "Help", links: [["/track", "Track Order"], ["/contact", "Contact"], ["/shipping", "Shipping"], ["/returns", "Returns"], ["/faq", "FAQ"]] },
   { title: "Social", links: [["https://www.instagram.com/grand_womens_collections/", "Instagram"], ["https://www.youtube.com/@1minutesarees", "YouTube"]] }
 ] as const;
 

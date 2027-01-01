@@ -9,7 +9,10 @@ A luxury South Indian silk saree, bridal lehenga, and temple heritage jewellery 
 ## Key Features
 
 - **Editorial Storefront (Desktop & Mobile):** Full-bleed campaign film hero, dynamic brand story, house collections, curated categories, trending grid, bridal banner, craftsmanship stories, occasion directory, and philosophy section.
-- **Direct WhatsApp Checkout (No Payment Gateway Overhead):** Cart and checkout generate pre-filled `https://wa.me/` order summaries with server-verified pricing, shipping calculation (complimentary above ₹15,000), and order reference tracking in Firestore.
+- **Dual Checkout (Razorpay + WhatsApp):** Supports online **Razorpay** payments (UPI, Cards, NetBanking, Wallets) with HMAC-SHA256 verification and webhook fallback, alongside direct **WhatsApp** checkout — all with server-verified Firestore pricing and shipping calculation (complimentary above ₹15,000).
+- **Automated Branded Invoices & Refunds:** On-the-fly **A4 PDF invoices** (`pdf-lib`, ₹0 storage cost) with sequential financial-year numbering (`GWC/2026-27/0001`), optional GST (`CGST/SGST` vs `IGST`), optional **Resend** email delivery, and full/partial **Razorpay or manual refunds** synced via webhook.
+- **Order Tracking (Customer + Admin):** Privacy-verified `/track` page (Order ID / Invoice # + Email or Phone), 5-step progress stepper, courier & AWB tracking links, and full **Orders & Tracking** tab in `/admin` (status, courier, AWB, ETA, timeline notes, mark WhatsApp orders paid, download invoice, notify on WhatsApp, issue refunds).
+- **Zero-Cost High-Traffic Caching:** `unstable_cache` with tag revalidation (`revalidateTag`) + optional **Cloudflare Cache Purge** cuts Firestore reads by ~99% while keeping admin edits instant, plus Cloudinary `f_auto,q_auto` URL optimization.
 - **Login-Gated Checkout & Persistent Cart History:**
   - Customers can sign in with **Email/Password** or **Continue with Google**.
   - Guest bags persist in `localStorage` and **automatically merge and append** onto the customer's saved Firestore bag on login (variant-keyed by `productId + size + color`).
@@ -112,6 +115,25 @@ ADMIN_SESSION_KEY_VERSION=1
 ADMIN_MFA_REQUIRED=false
 ADMIN_MAX_FAILED_ATTEMPTS=8
 ADMIN_RATE_LIMIT_WINDOW_MS=900000
+
+# Optional: Razorpay online payments, automated refunds & webhooks
+NEXT_PUBLIC_RAZORPAY_KEY_ID=
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+RAZORPAY_WEBHOOK_SECRET=
+
+# Optional: GST Tax Invoice details (omit STORE_GSTIN for Bill of Supply / Order Receipt)
+STORE_GSTIN=
+STORE_GST_RATE_PERCENT=5
+STORE_DEFAULT_HSN=5007
+
+# Optional: Resend free-tier invoice & tracking emails (3,000/month)
+RESEND_API_KEY=
+INVOICE_FROM_EMAIL=
+
+# Optional: Cloudflare edge cache purge on Admin edits
+CLOUDFLARE_ZONE_ID=
+CLOUDFLARE_PURGE_TOKEN=
 ```
 
 ---

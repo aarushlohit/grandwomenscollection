@@ -1,0 +1,57 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { lookupPublicOrderTracking } from "@/lib/server/order-service";
+import {
+  checkRateLimit,
+  getClientIp,
+  hashIdentifier,
+  recordRateLimitFailure,
+} from "@/lib/server/rate-limit";
+import { isSameOrigin } from "@/lib/server/security";
+
+export const dynamic = "force-dynamic";
+
+const trackSchema = z.object({
+  orderRef: z.string().trim().min(4).max(128),
+  contact: z.string().trim().min(6).max(160),
+});
+
+export async function POST(request: Request) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden cross-origin request." }, { status: 403 });
+  }
+
+  const ipKey = `track:${hashIdentifier(getClientIp(request))}`;
+  const limit = await checkRateLimit([ipKey], 20);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many tracking lookups. Please wait a few minutes." },
+      { status: 429 },
+    );
+  }
+
+  try {
+    const body = await request.json();
+    const parsed = trackSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Enter a valid Order ID (or Invoice No.) and your email or phone number." },
+        { status: 400 },
+      );
+    }
+
+    const result = await lookupPublicOrderTracking(parsed.data.orderRef, parsed.data.contact);
+    if (!result) {
+      await recordRateLimitFailure([ipKey], 20);
+      return NextResponse.json(
+        { error: "No matching order found for that reference and contact detail." },
+        { status: 404 },
+      );
+    }
+
+    return NextResponse.json({ order: result }, { headers: { "Cache-Control": "no-store" } });
+  } catch (err) {
+    console.error("[orders/track] Error:", err);
+    return NextResponse.json({ error: "Unable to check order status right now." }, { status: 500 });
+  }
+}
