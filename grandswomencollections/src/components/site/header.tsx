@@ -118,7 +118,7 @@ export function SiteHeader() {
                 </>
               )}
             </div>
-            <div className="mt-3 flex items-center justify-between text-[10px] uppercase tracking-[0.18em] opacity-55"><span>Coimbatore · India</span><button onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")} className="flex min-h-11 items-center gap-2">{resolvedTheme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />} Theme</button></div>
+            <div className="mt-3 flex items-center justify-between text-[10px] uppercase tracking-[0.18em] opacity-55"><span>Pondicherry · India</span><button onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")} className="flex min-h-11 items-center gap-2">{resolvedTheme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />} Theme</button></div>
           </div>
         </motion.div>}
       </AnimatePresence>

@@ -35,10 +35,10 @@ export const metadata: Metadata = {
     template: `%s | ${SITE_NAME}`,
   },
   description:
-    "Handpicked Kanchipuram silk sarees, bridal lehengas, occasionwear, and temple heritage jewellery curated in Coimbatore, Tamil Nadu, India. Confirm orders directly on WhatsApp with insured Pan-India delivery.",
+    "Handpicked Kanchipuram silk sarees, bridal lehengas, occasionwear, and temple heritage jewellery curated in Pondicherry, India. Confirm orders directly on WhatsApp with insured Pan-India delivery.",
   keywords: [
     "Kanchipuram silk sarees",
-    "bridal sarees Coimbatore",
+    "bridal sarees Pondicherry",
     "South Indian luxury fashion",
     "Grand Women's Collections",
     "temple jewellery India",
@@ -86,16 +86,39 @@ const jsonLd = {
       url: SITE_BASE,
       priceRange: "₹₹₹",
       currenciesAccepted: "INR",
+      telephone: "+91 91710 05823",
+      email: "amudhaarivazhagan65@gmail.com",
+      openingHours: "Mo-Su 00:00-23:59",
+      openingHoursSpecification: [
+        {
+          "@type": "OpeningHoursSpecification",
+          dayOfWeek: [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday",
+          ],
+          opens: "00:00",
+          closes: "23:59",
+        },
+      ],
+      sameAs: [
+        "https://www.instagram.com/grand_womens_collections/",
+        "https://www.youtube.com/@1minutesarees",
+      ],
       address: {
         "@type": "PostalAddress",
-        addressLocality: "Coimbatore",
-        addressRegion: "Tamil Nadu",
+        addressLocality: "Pondicherry",
+        addressRegion: "Puducherry",
         addressCountry: "IN",
       },
       geo: {
         "@type": "GeoCoordinates",
-        latitude: 11.0168,
-        longitude: 76.9558,
+        latitude: 11.9416,
+        longitude: 79.8083,
       },
       areaServed: {
         "@type": "Country",

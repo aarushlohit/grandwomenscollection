@@ -44,10 +44,10 @@ export default function ContactPage() {
 
               <div className="space-y-4">
                 {[
-                  { icon: Mail, label: "Email", value: "concierge@grandwomenscollections.com" },
-                  { icon: Phone, label: "VIP Line", value: "+91 98765 43210" },
-                  { icon: MapPin, label: "Boutique Atelier", value: "Kanchipuram & Chennai Luxury Flagship" },
-                  { icon: Clock, label: "Hours", value: "Mon-Sat, 10am - 8pm IST" }
+                  { icon: Mail, label: "Email", value: "amudhaarivazhagan65@gmail.com" },
+                  { icon: Phone, label: "VIP Line / WhatsApp", value: "+91 91710 05823" },
+                  { icon: MapPin, label: "Boutique Atelier", value: "Pondicherry, India" },
+                  { icon: Clock, label: "Working Hours", value: "24/7 (Max response within 5–10 hours)" }
                 ].map((item) => (
                   <div key={item.label} className="glass-card flex items-center gap-4 rounded-2xl border border-black/5 p-4 sm:gap-5 sm:p-5 dark:border-white/10">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gold/10 text-gold">
