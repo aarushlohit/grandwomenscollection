@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowDown, ArrowDownRight, ArrowUp, FolderPlus, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { EditorialPlaceholder } from "@/components/site/editorial-placeholder";
+import { optimizeImageUrl } from "@/lib/image-transform";
 import { EditableImageOverlay } from "@/components/admin/editable-slot";
 import { useInlineEdit } from "@/components/admin/inline-edit-provider";
 
@@ -139,7 +140,7 @@ export function CollectionsClient() {
               >
                 {collection.image ? (
                   <Image
-                    src={collection.image}
+                    src={optimizeImageUrl(collection.image, 1100)}
                     alt={collection.title}
                     fill
                     className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"

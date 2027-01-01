@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Plus, Sparkles } from "lucide-react";
 import { ProductCard } from "@/components/site/product-card";
 import { EditorialPlaceholder } from "@/components/site/editorial-placeholder";
+import { optimizeImageUrl } from "@/lib/image-transform";
 import { EditableImageOverlay, EditableText } from "@/components/admin/editable-slot";
 import { useInlineEdit } from "@/components/admin/inline-edit-provider";
 import { useCatalog } from "@/components/catalog-provider";
@@ -59,7 +60,7 @@ function BrandStory() {
           <div className="relative aspect-[4/5] overflow-hidden rounded-[28px] bg-[#241b16] shadow-[0_32px_70px_-20px_rgba(36,27,22,0.22)] ring-1 ring-[#281e16]/10 dark:ring-white/10">
             {s.image ? (
               <Image
-                src={s.image}
+                src={optimizeImageUrl(s.image, 1100)}
                 alt={s.eyebrow || "Grand Women’s Collections heritage"}
                 fill
                 className="object-cover object-top"
@@ -471,7 +472,7 @@ function FeaturedEdit() {
       >
         {b.image ? (
           <Image
-            src={b.image}
+            src={optimizeImageUrl(b.image, 1600)}
             alt={b.eyebrow || "The Bridal Edit"}
             fill
             className="object-cover transition-transform duration-1000 group-hover:scale-[1.03]"
@@ -591,7 +592,7 @@ function Craftsmanship() {
               <div className="relative aspect-[4/5] overflow-hidden rounded-[22px] bg-[#2a2019] ring-1 ring-white/10">
                 {item.image ? (
                   <Image
-                    src={item.image}
+                    src={optimizeImageUrl(item.image, 900)}
                     alt={item.title}
                     fill
                     className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
@@ -817,7 +818,7 @@ function EditorialImageLink({
     >
       {image ? (
         <Image
-          src={image}
+          src={optimizeImageUrl(image, 1000)}
           alt={title}
           fill
           className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"

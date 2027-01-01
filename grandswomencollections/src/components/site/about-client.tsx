@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { EditorialPlaceholder } from "@/components/site/editorial-placeholder";
+import { optimizeImageUrl } from "@/lib/image-transform";
 import { EditableImageOverlay } from "@/components/admin/editable-slot";
 import { useInlineEdit } from "@/components/admin/inline-edit-provider";
 import type { StorefrontConfig } from "@/types";
@@ -24,7 +25,7 @@ export function AboutClient({ initialStorefront }: { initialStorefront: Storefro
         <div className="relative mt-10 aspect-[4/3] overflow-hidden rounded-[24px] bg-[#241b16] md:mt-14 md:aspect-[16/8]">
           {s.image ? (
             <Image
-              src={s.image}
+              src={optimizeImageUrl(s.image, 1400)}
               alt="Grand Women’s Collections editorial"
               fill
               priority
@@ -71,7 +72,7 @@ export function AboutClient({ initialStorefront }: { initialStorefront: Storefro
           <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
             <div className="relative aspect-[4/5] overflow-hidden rounded-[24px] bg-[#2a2019]">
               {craftImage ? (
-                <Image src={craftImage} alt="Kanchipuram silk craftsmanship" fill className="object-cover" sizes="50vw" />
+                <Image src={optimizeImageUrl(craftImage, 1100)} alt="Kanchipuram silk craftsmanship" fill className="object-cover" sizes="50vw" />
               ) : (
                 <EditorialPlaceholder tone="dark" label="Craftsmanship Feature" sublabel="Photo coming soon" />
               )}

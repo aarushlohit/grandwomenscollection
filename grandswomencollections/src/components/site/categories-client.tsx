@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, FolderPlus, Pencil, Sparkles } from "lucide-react";
 import { EditorialPlaceholder } from "@/components/site/editorial-placeholder";
+import { optimizeImageUrl } from "@/lib/image-transform";
 import { EditableImageOverlay } from "@/components/admin/editable-slot";
 import { useInlineEdit } from "@/components/admin/inline-edit-provider";
 import { useCatalog } from "@/components/catalog-provider";
@@ -103,7 +104,7 @@ export function CategoriesClient({
               >
                 {cover ? (
                   <Image
-                    src={cover}
+                    src={optimizeImageUrl(cover, 1000)}
                     alt={category.title}
                     fill
                     className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"

@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { readCatalog } from "@/lib/server/catalog-store";
 import { readStorefrontConfig } from "@/lib/server/storefront-store";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://gwcdesigns.in";
 
