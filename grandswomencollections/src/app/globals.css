@@ -125,6 +125,170 @@ a {
   .editorial-rule {
     border-color: var(--line);
   }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes festival-fall {
+  0% {
+    transform: translate3d(0, -24px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.9;
+  }
+  82% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate3d(34px, 85vh, 0) rotate(220deg);
+    opacity: 0;
+  }
+}
+
+@keyframes festival-fall-left {
+  0% {
+    transform: translate3d(0, -24px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.9;
+  }
+  82% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(-30px, 85vh, 0) rotate(-200deg);
+    opacity: 0;
+  }
+}
+
+@keyframes festival-twinkle {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes festival-sway {
+  0%,
+  100% {
+    transform: rotate(-3.5deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+@keyframes festival-burst {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.92;
+  }
+  55% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+}
+
+@keyframes festival-spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes festival-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes festival-flicker {
+  0%,
+  100% {
+    transform: scaleY(1) scaleX(1);
+    opacity: 0.92;
+  }
+  40% {
+    transform: scaleY(1.12) scaleX(0.94);
+    opacity: 1;
+  }
+  70% {
+    transform: scaleY(0.93) scaleX(1.05);
+    opacity: 0.85;
+  }
+}
+
+.festival-particle {
+  animation-name: festival-fall;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.festival-particle-left {
+  animation-name: festival-fall-left;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.festival-twinkle {
+  animation: festival-twinkle 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.festival-sway {
+  animation: festival-sway 4.2s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+.festival-burst {
+  animation: festival-burst 4.8s ease-out infinite;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.festival-spin-slow {
+  animation: festival-spin-slow 42s linear infinite;
+  transform-origin: center;
+}
+
+.festival-shimmer {
+  background-size: 220% 100%;
+  animation: festival-shimmer 6s linear infinite;
+}
+
+.festival-flame {
+  animation: festival-flicker 1.6s ease-in-out infinite;
+  transform-origin: center bottom;
+  transform-box: fill-box;
 }
 
 button,

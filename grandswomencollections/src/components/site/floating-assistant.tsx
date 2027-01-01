@@ -45,7 +45,7 @@ export function FloatingAssistant() {
   if (pathname.startsWith("/admin") || ["/login", "/register", "/forgot-password"].includes(pathname)) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 sm:bottom-6 sm:right-6">
+    <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-50 sm:bottom-6 sm:right-6">
       <AnimatePresence>
         {open && (
           <motion.div
@@ -53,7 +53,7 @@ export function FloatingAssistant() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.3 }}
-            className="mb-3 w-[calc(100vw-2rem)] max-w-[380px] overflow-hidden rounded-2xl border border-ink/10 bg-[#f7f3ec] shadow-editorial dark:border-cream/10 dark:bg-[#0e0c0a]"
+            className="mb-3 flex max-h-[72dvh] w-[calc(100vw-2rem)] max-w-[380px] flex-col overflow-hidden rounded-2xl border border-ink/10 bg-[#f7f3ec] shadow-editorial dark:border-cream/10 dark:bg-[#0e0c0a]"
           >
             <div className="flex items-center justify-between border-b border-ink/5 px-6 py-4 dark:border-cream/5">
               <div>
@@ -62,13 +62,14 @@ export function FloatingAssistant() {
               </div>
               <button
                 onClick={() => setOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-ink/40 transition-colors hover:bg-ink/5 dark:text-cream/40 dark:hover:bg-cream/5"
+                aria-label="Close stylist chat"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-ink/40 transition-colors hover:bg-ink/5 dark:text-cream/40 dark:hover:bg-cream/5"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="h-72 overflow-y-auto p-4">
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:h-72 sm:flex-none">
               {messages.map((msg, i) => (
                 <div
                   key={i}
@@ -111,12 +112,13 @@ export function FloatingAssistant() {
                   onChange={(e) => setMessage(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && void handleSend()}
                   placeholder="Ask about styling, sizing..."
-                  className="flex-1 rounded-full bg-ink/5 px-4 py-3 text-sm text-ink outline-none placeholder:text-ink/30 focus:bg-ink/8 dark:bg-cream/5 dark:text-cream dark:placeholder:text-cream/30"
+                  className="flex-1 rounded-full bg-ink/5 px-4 py-3 text-base text-ink outline-none placeholder:text-ink/30 focus:bg-ink/8 sm:text-sm dark:bg-cream/5 dark:text-cream dark:placeholder:text-cream/30"
                 />
                 <button
                   onClick={() => void handleSend()}
                   disabled={!message.trim() || isSending}
-                  className="flex h-12 w-12 items-center justify-center rounded-full bg-gold text-white transition-colors hover:bg-gold-dark disabled:opacity-40"
+                  aria-label="Send message"
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gold text-white transition-colors hover:bg-gold-dark disabled:opacity-40"
                 >
                   <SendHorizontal className="h-4 w-4" />
                 </button>
@@ -130,6 +132,7 @@ export function FloatingAssistant() {
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setOpen(!open)}
+        aria-label={open ? "Close stylist chat" : "Ask our Stylist"}
         className="ml-auto flex h-12 items-center gap-2 rounded-full bg-ink px-4 shadow-editorial transition-colors hover:bg-gold-dark dark:bg-cream dark:text-ink sm:h-14 sm:px-5"
       >
         {open ? (

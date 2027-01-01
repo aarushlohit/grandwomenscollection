@@ -157,5 +157,18 @@ export interface StorefrontConfig {
     subtitle: string;
   };
   collections: StorefrontCollection[];
+  festivalMode?:
+    | "auto"
+    | "none"
+    | "new-year"
+    | "pongal"
+    | "republic-day"
+    | "holi"
+    | "tamil-puthandu"
+    | "independence-day"
+    | "onam"
+    | "navaratri"
+    | "diwali"
+    | "christmas";
   updatedAt?: string;
 }

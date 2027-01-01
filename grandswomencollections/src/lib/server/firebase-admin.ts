@@ -1,4 +1,5 @@
 import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
+import { getAuth, type Auth } from "firebase-admin/auth";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 
 const globalForFirebaseAdmin = globalThis as typeof globalThis & {
@@ -84,4 +85,10 @@ export function getAdminDb(): Firestore | null {
   const app = getAdminApp();
   if (!app) return null;
   return getFirestore(app);
+}
+
+export function getAdminAuth(): Auth | null {
+  const app = getAdminApp();
+  if (!app) return null;
+  return getAuth(app);
 }

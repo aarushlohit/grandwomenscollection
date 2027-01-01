@@ -84,7 +84,7 @@ export default function AdminProductsPage() {
           description: description.trim() || "Handcrafted luxury garment from Grand Women's Collections.",
           pricePaise: Math.max(100, Math.round(Number(priceInr) * 100)),
           category,
-          collection: "heritage-series",
+          collection: "",
           tags: [category],
           colors: ["Gold", "Crimson"],
           sizes: ["Free Size"],

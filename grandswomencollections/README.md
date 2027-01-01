@@ -1,26 +1,20 @@
-# Grand Women's Collections
+# Grand Women's Collections (Next.js App)
 
-Boutique commerce built with Next.js (Vercel), Firebase Authentication, Cloud Firestore (Spark free tier), Cloudinary image uploads, and direct WhatsApp order checkout.
+This is the Next.js 15 application root (configured as Vercel `Root Directory`). For the full project overview, environment variables, security architecture, and deployment instructions, see the [root README](../README.md).
 
-## Local verification
+## Commands
 
 ```bash
-npm ci
-npm ci --prefix functions
-npm ci --prefix honeypot
-npm run lint
+npm install
+npm run dev
 npm run typecheck
+npm run lint
 npm run test
-npm run test:firebase
 npm run build
-npm run build --prefix functions
-npm run build --prefix honeypot
 ```
 
-Firebase emulator tests always use `demo-grand-womens`; Firebase rejects any attempt by a demo project to reach live services.
+Deploy Firestore rules and indexes from `grandswomencollections/`:
 
-## Deployment
-
-The frontend deploys to Vercel. Firebase CLI deploys only the `backend` codebase, rules, indexes, and Storage configuration. The honeypot must be deployed to a different Firebase project.
-
-See [Firebase backend operations](docs/FIREBASE_BACKEND.md) and [security model](docs/SECURITY.md) before configuring a staging or production project.
+```bash
+npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes --project <PROJECT_ID> --non-interactive
+```

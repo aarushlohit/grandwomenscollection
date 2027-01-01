@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { getAdminSession, requireAdminApi } from "@/lib/server/admin-auth";
+import { getAdminSession, refreshAdminSessionCookie, requireAdminApi } from "@/lib/server/admin-auth";
 import { recordAuditEvent } from "@/lib/server/audit-log";
 import { readCatalog, saveProduct, slugify } from "@/lib/server/catalog-store";
 import { uploadImageToCloudinary } from "@/lib/server/cloudinary";
@@ -13,7 +13,7 @@ export async function GET() {
   const unauthorized = await requireAdminApi();
   if (unauthorized) return unauthorized;
 
-  const catalog = await readCatalog({ bypassCache: true });
+  const catalog = await readCatalog();
   return NextResponse.json(
     { products: catalog.products },
     { headers: { "Cache-Control": "no-store" } },
@@ -39,6 +39,7 @@ export async function POST(request: Request) {
     const contentType = request.headers.get("content-type") ?? "";
     let rawName = "";
     let rawCategory = "";
+    let rawCollection = "";
     let rawPrice = NaN;
     let rawCompareAtPrice: number | undefined;
     let featured = false;
@@ -49,29 +50,38 @@ export async function POST(request: Request) {
       const body = (await request.json()) as {
         name?: string;
         category?: string;
+        collection?: string;
         price?: number | string;
         compareAtPrice?: number | string | null;
         featured?: boolean;
         status?: string;
         images?: Array<{ url?: string; alt?: string }>;
       };
-      rawName = String(body.name ?? "").trim();
-      rawCategory = String(body.category ?? "").trim();
+      rawName = String(body.name ?? "").trim().slice(0, 120);
+      rawCategory = String(body.category ?? "").trim().slice(0, 80);
+      rawCollection = typeof body.collection === "string" ? body.collection.trim().slice(0, 80) : "";
+      if (rawCollection && !/^[a-z0-9-]+$/.test(rawCollection)) {
+        return NextResponse.json({ error: "Invalid collection reference." }, { status: 400 });
+      }
       rawPrice = Number(body.price);
       if (body.compareAtPrice !== undefined && body.compareAtPrice !== null && String(body.compareAtPrice).trim() !== "") {
         const parsedCompare = Number(body.compareAtPrice);
-        if (!Number.isFinite(parsedCompare) || parsedCompare < 0) {
+        if (!Number.isFinite(parsedCompare) || parsedCompare < 0 || parsedCompare > 50_000_000) {
           return NextResponse.json({ error: "Original price must be a valid number." }, { status: 400 });
         }
         rawCompareAtPrice = Math.round(parsedCompare);
       }
       featured = Boolean(body.featured);
+      if (body.status !== undefined && body.status !== "draft" && body.status !== "published") {
+        return NextResponse.json({ error: "Invalid visibility status." }, { status: 400 });
+      }
       status = body.status === "draft" ? "draft" : "published";
       if (Array.isArray(body.images)) {
         images = body.images
+          .slice(0, 12)
           .map((img) => ({
             url: typeof img?.url === "string" ? img.url.trim() : "",
-            alt: typeof img?.alt === "string" && img.alt.trim() ? img.alt.trim() : rawName,
+            alt: typeof img?.alt === "string" && img.alt.trim() ? img.alt.trim().slice(0, 160) : rawName,
           }))
           .filter((img) => img.url && isSafeImageUrl(img.url));
       }
@@ -139,7 +149,7 @@ export async function POST(request: Request) {
       price: sellingPrice,
       ...(compareAtPrice ? { compareAtPrice } : {}),
       category: rawCategory,
-      collection: "heritage-series",
+      collection: rawCollection,
       tags: [rawCategory, "saree"],
       colors: ["Gold"],
       sizes: ["Free Size"],
@@ -167,7 +177,9 @@ export async function POST(request: Request) {
       details: { category: product.category, status: product.status ?? "published" },
     });
 
-    return NextResponse.json({ product }, { status: 201 });
+    const res = NextResponse.json({ product }, { status: 201 });
+    if (session) refreshAdminSessionCookie(res, session);
+    return res;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to save saree.";
     const statusCode = message.includes("not configured") ? 503 : 400;

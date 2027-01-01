@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
 import { ProductCard } from "@/components/site/product-card";
 import { EditorialPlaceholder } from "@/components/site/editorial-placeholder";
+import { InlineProductEditButton } from "@/components/site/inline-product-edit-button";
 import { AddToCartButton } from "./add-to-cart-button";
 import { readCatalog } from "@/lib/server/catalog-store";
 import { serializeJsonLd } from "@/lib/server/security";
@@ -42,7 +43,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       (item) =>
         item.id !== product.id &&
         item.status !== "draft" &&
-        (item.category === product.category || item.collection === product.collection),
+        (item.category === product.category ||
+          (Boolean(product.collection) && item.collection === product.collection)),
     )
     .slice(0, 4);
   const discount = product.compareAtPrice
@@ -110,6 +112,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             </div>
 
             <aside className="lg:sticky lg:top-28 lg:self-start">
+              <InlineProductEditButton product={product} />
               <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#9b722f]">
                 {(product.collection || product.category || "Boutique piece").replaceAll("-", " ")}
               </p>

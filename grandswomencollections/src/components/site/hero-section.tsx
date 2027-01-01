@@ -57,7 +57,7 @@ export function HeroSection() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.8 }}
-            className="text-balance mb-7 max-w-[12ch] font-serif text-[clamp(3.6rem,8.4vw,8.8rem)] font-light leading-[0.82] tracking-[-0.045em] text-white"
+            className="text-balance mb-7 max-w-[12ch] font-serif text-[clamp(2.85rem,9.5vw,8.8rem)] font-light leading-[0.84] tracking-[-0.045em] text-white"
           >
             Woven for the <span className="font-medium italic text-[#1a1714]">moments that</span> become heirlooms.
           </motion.h1>

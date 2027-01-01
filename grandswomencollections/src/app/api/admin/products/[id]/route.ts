@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { getAdminSession, requireAdminApi } from "@/lib/server/admin-auth";
+import { getAdminSession, refreshAdminSessionCookie, requireAdminApi } from "@/lib/server/admin-auth";
 import { recordAuditEvent } from "@/lib/server/audit-log";
 import { deleteProduct, readCatalog, saveProduct } from "@/lib/server/catalog-store";
 import {
   deleteCloudinaryImageIfManaged,
   uploadImageToCloudinary,
 } from "@/lib/server/cloudinary";
-import { isSafeImageUrl, isSameOrigin } from "@/lib/server/security";
+import { isSafeImageUrl, isSameOrigin, isValidResourceId } from "@/lib/server/security";
 import type { Product, ProductImage } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +30,9 @@ export async function PUT(
   }
 
   const { id } = await context.params;
+  if (!isValidResourceId(id)) {
+    return NextResponse.json({ error: "Invalid product id." }, { status: 400 });
+  }
   try {
     const catalog = await readCatalog();
     const existing = catalog.products.find((p) => p.id === id);
@@ -40,6 +43,7 @@ export async function PUT(
 
     let rawName = existing.title;
     let rawCategory = existing.category;
+    let rawCollection = existing.collection ?? "";
     let rawPrice = existing.price;
     let rawCompareAtPrice: number | undefined = existing.compareAtPrice;
     let featured = existing.featured;
@@ -50,6 +54,7 @@ export async function PUT(
       const body = (await request.json()) as {
         name?: string;
         category?: string;
+        collection?: string;
         price?: number | string;
         compareAtPrice?: number | string | null;
         featured?: boolean;
@@ -57,27 +62,40 @@ export async function PUT(
         images?: Array<{ url?: string; alt?: string }>;
       };
 
-      if (body.name !== undefined) rawName = String(body.name).trim();
-      if (body.category !== undefined) rawCategory = String(body.category).trim();
+      if (body.name !== undefined) rawName = String(body.name).trim().slice(0, 120);
+      if (body.category !== undefined) rawCategory = String(body.category).trim().slice(0, 80);
+      if (body.collection !== undefined) {
+        const cleaned = String(body.collection).trim().slice(0, 80);
+        if (cleaned && !/^[a-z0-9-]+$/.test(cleaned)) {
+          return NextResponse.json({ error: "Invalid collection reference." }, { status: 400 });
+        }
+        rawCollection = cleaned;
+      }
       if (body.price !== undefined) rawPrice = Number(body.price);
       if (body.compareAtPrice !== undefined) {
         if (body.compareAtPrice === null || String(body.compareAtPrice).trim() === "") {
           rawCompareAtPrice = undefined;
         } else {
           const parsedCompare = Number(body.compareAtPrice);
-          if (!Number.isFinite(parsedCompare) || parsedCompare < 0) {
+          if (!Number.isFinite(parsedCompare) || parsedCompare < 0 || parsedCompare > 50_000_000) {
             return NextResponse.json({ error: "Original price must be a valid number." }, { status: 400 });
           }
           rawCompareAtPrice = Math.round(parsedCompare);
         }
       }
       if (body.featured !== undefined) featured = Boolean(body.featured);
-      if (body.status !== undefined) status = body.status === "draft" ? "draft" : "published";
+      if (body.status !== undefined) {
+        if (body.status !== "draft" && body.status !== "published") {
+          return NextResponse.json({ error: "Invalid visibility status." }, { status: 400 });
+        }
+        status = body.status;
+      }
       if (Array.isArray(body.images)) {
         nextImages = body.images
+          .slice(0, 12)
           .map((img) => ({
             url: typeof img?.url === "string" ? img.url.trim() : "",
-            alt: typeof img?.alt === "string" && img.alt.trim() ? img.alt.trim() : rawName,
+            alt: typeof img?.alt === "string" && img.alt.trim() ? img.alt.trim().slice(0, 160) : rawName,
           }))
           .filter((img) => img.url && isSafeImageUrl(img.url));
       }
@@ -128,6 +146,7 @@ export async function PUT(
       ...existing,
       title: rawName,
       category: rawCategory,
+      collection: rawCollection,
       price: sellingPrice,
       ...(compareAtPrice ? { compareAtPrice } : { compareAtPrice: undefined }),
       featured,
@@ -159,7 +178,9 @@ export async function PUT(
       }
     }
 
-    return NextResponse.json({ product: updated });
+    const res = NextResponse.json({ product: updated });
+    if (session) refreshAdminSessionCookie(res, session);
+    return res;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to update saree.";
     const statusCode = message.includes("not configured") ? 503 : 400;
@@ -186,6 +207,9 @@ export async function DELETE(
   }
 
   const { id } = await context.params;
+  if (!isValidResourceId(id)) {
+    return NextResponse.json({ error: "Invalid product id." }, { status: 400 });
+  }
   try {
     const catalog = await readCatalog();
     const removed = catalog.products.find((p) => p.id === id);
@@ -216,7 +240,9 @@ export async function DELETE(
       }
     }
 
-    return NextResponse.json({ deletedId: id });
+    const res = NextResponse.json({ deletedId: id });
+    if (session) refreshAdminSessionCookie(res, session);
+    return res;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to delete saree.";
     const statusCode = message.includes("not configured") ? 503 : 500;

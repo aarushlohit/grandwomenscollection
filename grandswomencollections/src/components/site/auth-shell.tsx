@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowLeft, LockKeyhole } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 export function AuthShell({
   eyebrow,
@@ -89,15 +89,6 @@ export function AuthShell({
             </div>
           )}
         </div>
-        <p
-          className={
-            bright
-              ? "flex items-center justify-center gap-2 text-[10px] uppercase tracking-[0.16em] text-[#574f47]/70"
-              : "flex items-center justify-center gap-2 text-[10px] uppercase tracking-[0.16em] text-ink/35 dark:text-cream/35"
-          }
-        >
-          <LockKeyhole className="h-3.5 w-3.5" /> Secure Firebase authentication
-        </p>
       </div>
     </main>
   );

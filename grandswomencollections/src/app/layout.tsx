@@ -3,6 +3,10 @@ import { Cormorant_Garamond, DM_Sans } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AuthProvider } from "@/components/auth-provider";
 import { CatalogProvider } from "@/components/catalog-provider";
+import { CartSyncProvider } from "@/components/cart-sync-provider";
+import { InlineEditProvider } from "@/components/admin/inline-edit-provider";
+import { InlineEditBar } from "@/components/admin/inline-edit-bar";
+import { FestivalDecorations } from "@/components/site/festival-decorations";
 import { FloatingAssistant } from "@/components/site/floating-assistant";
 import { SITE_NAME, SITE_TAGLINE } from "@/lib/constants";
 import { serializeJsonLd } from "@/lib/server/security";
@@ -124,8 +128,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <ThemeProvider>
           <AuthProvider>
             <CatalogProvider>
-              {children}
-              <FloatingAssistant />
+              <CartSyncProvider>
+                <InlineEditProvider>
+                  <FestivalDecorations />
+                  {children}
+                  <InlineEditBar />
+                  <FloatingAssistant />
+                </InlineEditProvider>
+              </CartSyncProvider>
             </CatalogProvider>
           </AuthProvider>
         </ThemeProvider>

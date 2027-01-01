@@ -2,17 +2,14 @@
  * Shared OWASP Top 10 server-side security helpers.
  */
 
-export function isSameOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) {
-    // Reject cross-site fetch metadata when browsers mark a mutating call cross-site.
-    const secFetchSite = request.headers.get("sec-fetch-site");
-    return secFetchSite !== "cross-site";
-  }
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+const TRUSTED_IMAGE_HOSTS = new Set(["res.cloudinary.com", "images.unsplash.com"]);
+
+export function isSafeOriginHeader(origin: string | null, rawHost: string | null): boolean {
+  if (!origin || !rawHost) return false;
+  const host = rawHost.split(",")[0]?.trim().toLowerCase();
   if (!host) return false;
   try {
-    return new URL(origin).host === host;
+    return new URL(origin).host.toLowerCase() === host;
   } catch {
     return false;
   }
@@ -25,14 +22,30 @@ export function isSafeImageUrl(url: string): boolean {
     return false;
   }
   if (trimmed.startsWith("/images/")) {
-    return !trimmed.startsWith("//");
+    return !trimmed.startsWith("//") && !trimmed.includes("\\");
   }
   try {
     const parsed = new URL(trimmed);
-    return parsed.protocol === "https:";
+    if (parsed.protocol !== "https:") return false;
+    return TRUSTED_IMAGE_HOSTS.has(parsed.hostname.toLowerCase());
   } catch {
     return false;
   }
+}
+
+export function isValidResourceId(id: string): boolean {
+  return /^[a-zA-Z0-9_-]{1,128}$/.test(id);
+}
+
+export function isSameOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) {
+    // Reject cross-site fetch metadata when browsers mark a mutating call cross-site.
+    const secFetchSite = request.headers.get("sec-fetch-site");
+    return secFetchSite !== "cross-site";
+  }
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  return isSafeOriginHeader(origin, host);
 }
 
 export function isSafeHref(href: string): boolean {

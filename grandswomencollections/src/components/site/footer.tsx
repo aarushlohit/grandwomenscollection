@@ -49,8 +49,8 @@ export function SiteFooter() {
             ))}
           </div>
         </div>
-        <div className="mt-14 flex flex-col gap-4 border-t border-white/10 pb-16 pt-7 text-[11px] font-medium uppercase tracking-[0.16em] text-[#eee9de]/60 sm:flex-row sm:items-center sm:justify-between sm:pb-0 sm:pr-44 md:mt-20">
-          <p>© {new Date().getFullYear()} Grand Women&apos;s Collections</p>
+        <div className="mt-14 flex flex-col gap-4 border-t border-white/10 pb-20 pt-7 text-[11px] font-medium uppercase tracking-[0.16em] text-[#eee9de]/60 sm:flex-row sm:items-center sm:justify-between sm:pb-0 sm:pr-44 md:mt-20">
+          <p suppressHydrationWarning>© {new Date().getFullYear()} Grand Women&apos;s Collections</p>
           <div className="flex gap-6">
             <Link href="/privacy" className="hover:text-[#f7f4ed]">Privacy</Link>
             <Link href="/terms" className="hover:text-[#f7f4ed]">Terms</Link>

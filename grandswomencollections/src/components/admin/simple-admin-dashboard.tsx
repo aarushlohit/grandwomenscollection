@@ -17,6 +17,7 @@ import {
   Loader2,
   Lock,
   LogOut,
+  Menu,
   Pencil,
   Plus,
   RefreshCw,
@@ -88,6 +89,7 @@ export function SimpleAdminDashboard() {
   const [loggingIn, setLoggingIn] = useState(false);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>("dashboard");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<string | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -662,15 +664,15 @@ export function SimpleAdminDashboard() {
 
   function renderFilterBar(showCategoryFilter: boolean) {
     return (
-      <div className="mt-5 flex flex-col gap-3 rounded-xl border border-[#1f1a15]/10 bg-white p-3.5 sm:flex-row sm:flex-wrap sm:items-center">
-        <div className="relative min-w-[200px] flex-1">
+      <div className="mt-5 grid grid-cols-2 gap-2.5 rounded-xl border border-[#1f1a15]/10 bg-white p-3 sm:flex sm:flex-wrap sm:items-center sm:gap-3 sm:p-3.5">
+        <div className="relative col-span-2 min-w-0 sm:min-w-[200px] sm:flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#857a6e]" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search saree by name…"
-            className="h-10 w-full rounded-lg border border-[#1f1a15]/15 bg-[#faf8f4] pl-9 pr-3 text-sm outline-none focus:border-[#9a7230] focus:bg-white"
+            className="h-11 w-full rounded-lg border border-[#1f1a15]/15 bg-[#faf8f4] pl-9 pr-3 text-base outline-none focus:border-[#9a7230] focus:bg-white sm:h-10 sm:text-sm"
           />
         </div>
 
@@ -679,7 +681,7 @@ export function SimpleAdminDashboard() {
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             aria-label="Filter by category"
-            className="h-10 rounded-lg border border-[#1f1a15]/15 bg-[#faf8f4] px-3 text-xs font-medium text-[#1f1a15] outline-none focus:border-[#9a7230]"
+            className="col-span-2 h-11 rounded-lg border border-[#1f1a15]/15 bg-[#faf8f4] px-3 text-sm font-medium text-[#1f1a15] outline-none focus:border-[#9a7230] sm:col-auto sm:h-10 sm:text-xs"
           >
             <option value="all">All Categories</option>
             {categories.map((cat) => (
@@ -694,7 +696,7 @@ export function SimpleAdminDashboard() {
           value={visibilityFilter}
           onChange={(e) => setVisibilityFilter(e.target.value as VisibilityFilter)}
           aria-label="Filter by visibility"
-          className="h-10 rounded-lg border border-[#1f1a15]/15 bg-[#faf8f4] px-3 text-xs font-medium text-[#1f1a15] outline-none focus:border-[#9a7230]"
+          className="h-11 rounded-lg border border-[#1f1a15]/15 bg-[#faf8f4] px-3 text-sm font-medium text-[#1f1a15] outline-none focus:border-[#9a7230] sm:h-10 sm:text-xs"
         >
           <option value="all">All Status</option>
           <option value="published">Published</option>
@@ -705,7 +707,7 @@ export function SimpleAdminDashboard() {
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as SortOption)}
           aria-label="Sort sarees"
-          className="h-10 rounded-lg border border-[#1f1a15]/15 bg-[#faf8f4] px-3 text-xs font-medium text-[#1f1a15] outline-none focus:border-[#9a7230]"
+          className="h-11 rounded-lg border border-[#1f1a15]/15 bg-[#faf8f4] px-3 text-sm font-medium text-[#1f1a15] outline-none focus:border-[#9a7230] sm:h-10 sm:text-xs"
         >
           <option value="newest">Newest first</option>
           <option value="oldest">Oldest first</option>
@@ -729,8 +731,8 @@ export function SimpleAdminDashboard() {
           isDraft ? "border-amber-200/80" : "border-[#1f1a15]/10"
         }`}
       >
-        <div className="flex items-start gap-4 p-4">
-          <div className="relative h-28 w-22 shrink-0 overflow-hidden rounded-lg bg-[#f2eee7]">
+        <div className="flex items-start gap-3.5 p-3.5 sm:gap-4 sm:p-4">
+          <div className="relative h-28 w-[84px] shrink-0 overflow-hidden rounded-lg bg-[#f2eee7] sm:w-[92px]">
             {product.images[0]?.url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -766,16 +768,16 @@ export function SimpleAdminDashboard() {
               </span>
             </div>
 
-            <h2 className="mt-1.5 truncate font-serif text-xl font-medium text-[#1f1a15]">
+            <h2 className="mt-1.5 line-clamp-2 font-serif text-xl font-medium leading-tight text-[#1f1a15]">
               {product.title}
             </h2>
 
             <div className="mt-1 flex flex-wrap items-baseline gap-2">
-              <p className="text-base font-semibold text-[#1f1a15]">
+              <p className="text-base font-semibold lining-nums tabular-nums text-[#1f1a15]">
                 {formatCurrency(product.price)}
               </p>
               {hasDiscount && (
-                <p className="text-xs text-[#857a6e] line-through">
+                <p className="text-xs text-[#857a6e] line-through lining-nums tabular-nums">
                   {formatCurrency(product.compareAtPrice!)}
                 </p>
               )}
@@ -794,7 +796,7 @@ export function SimpleAdminDashboard() {
                       : `"${product.title}" moved to Draft (hidden from customers).`,
                   )
                 }
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition disabled:opacity-50 ${
+                className={`inline-flex min-h-9 items-center gap-1 rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition disabled:opacity-50 ${
                   isDraft
                     ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                     : "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
@@ -816,7 +818,7 @@ export function SimpleAdminDashboard() {
                       : `"${product.title}" marked as Featured.`,
                   )
                 }
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition disabled:opacity-50 ${
+                className={`inline-flex min-h-9 items-center gap-1 rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition disabled:opacity-50 ${
                   product.featured
                     ? "border-[#9a7230]/40 bg-[#faf1df] text-[#825e25]"
                     : "border-[#1f1a15]/15 bg-white text-[#6b6259] hover:text-[#1f1a15]"
@@ -831,11 +833,11 @@ export function SimpleAdminDashboard() {
           </div>
         </div>
 
-        <div className="mt-auto flex items-center gap-2 border-t border-[#1f1a15]/10 bg-[#faf8f4] px-4 py-2.5">
+        <div className="mt-auto flex items-center gap-2 border-t border-[#1f1a15]/10 bg-[#faf8f4] px-3.5 py-2.5 sm:px-4">
           <button
             type="button"
             onClick={() => openEditSareeModal(product)}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#1f1a15]/15 bg-white px-3 py-2 text-xs font-medium text-[#1f1a15] transition hover:bg-[#f2eee7]"
+            className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#1f1a15]/15 bg-white px-3 py-2 text-xs font-medium text-[#1f1a15] transition hover:bg-[#f2eee7]"
           >
             <Pencil className="h-3.5 w-3.5" />
             Edit
@@ -843,7 +845,7 @@ export function SimpleAdminDashboard() {
           <button
             type="button"
             onClick={() => setDeleteTarget({ kind: "product", item: product })}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-medium text-red-700 transition hover:bg-red-50"
+            className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-medium text-red-700 transition hover:bg-red-50"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Delete
@@ -864,7 +866,7 @@ export function SimpleAdminDashboard() {
   if (!authenticated) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#f8f6f2] px-4 py-12 text-[#1f1a15]">
-        <div className="w-full max-w-md rounded-2xl border border-[#1f1a15]/10 bg-white p-8 shadow-sm">
+        <div className="w-full max-w-md rounded-2xl border border-[#1f1a15]/10 bg-white p-6 shadow-sm sm:p-8">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#1f1a15] text-[#f8f6f2]">
             <Lock className="h-5 w-5" />
           </div>
@@ -891,7 +893,7 @@ export function SimpleAdminDashboard() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 placeholder="Enter admin email"
-                className="h-11 w-full rounded-lg border border-[#1f1a15]/20 bg-white px-3.5 text-sm outline-none transition focus:border-[#9a7230] focus:ring-2 focus:ring-[#9a7230]/20"
+                className="h-11 w-full rounded-lg border border-[#1f1a15]/20 bg-white px-3.5 text-base outline-none transition focus:border-[#9a7230] focus:ring-2 focus:ring-[#9a7230]/20 sm:text-sm"
               />
             </div>
 
@@ -907,7 +909,7 @@ export function SimpleAdminDashboard() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 placeholder="Enter admin password"
-                className="h-11 w-full rounded-lg border border-[#1f1a15]/20 bg-white px-3.5 text-sm outline-none transition focus:border-[#9a7230] focus:ring-2 focus:ring-[#9a7230]/20"
+                className="h-11 w-full rounded-lg border border-[#1f1a15]/20 bg-white px-3.5 text-base outline-none transition focus:border-[#9a7230] focus:ring-2 focus:ring-[#9a7230]/20 sm:text-sm"
               />
             </div>
 
@@ -956,25 +958,48 @@ export function SimpleAdminDashboard() {
   return (
     <div className="min-h-screen bg-[#f8f6f2] text-[#1f1a15]">
       <div className="mx-auto grid min-h-screen max-w-[1440px] lg:grid-cols-[248px_minmax(0,1fr)]">
-        {/* Sidebar */}
-        <aside className="border-b border-[#1f1a15]/10 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:border-r">
-          <div className="flex items-center justify-between border-b border-[#1f1a15]/10 px-5 py-4 lg:py-6">
-            <div>
-              <p className="font-serif text-xl font-semibold tracking-[0.22em]">GRAND</p>
-              <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-[#9a7230]">
-                Admin Panel
-              </p>
+        {/* Sidebar (Desktop) & Sticky Top Bar (Mobile) */}
+        <aside className="sticky top-0 z-30 border-b border-[#1f1a15]/10 bg-white/95 backdrop-blur-md lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:border-r lg:bg-white">
+          <div className="flex items-center justify-between gap-2 px-4 py-3 lg:border-b lg:border-[#1f1a15]/10 lg:px-5 lg:py-6">
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Open admin menu"
+                className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#1f1a15]/12 text-[#1f1a15] lg:hidden"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+              <div>
+                <p className="font-serif text-lg font-semibold leading-none tracking-[0.2em] lg:text-xl lg:tracking-[0.22em]">
+                  GRAND
+                </p>
+                <p className="mt-0.5 text-[9px] font-medium uppercase tracking-[0.2em] text-[#9a7230] lg:text-[10px]">
+                  Admin Panel
+                </p>
+              </div>
             </div>
-            <button
-              onClick={() => void handleLogout()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#1f1a15]/15 px-3 py-1.5 text-xs font-medium text-[#4a423a] hover:bg-[#f8f6f2] lg:hidden"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Log out
-            </button>
+            <div className="flex items-center gap-1.5 lg:hidden">
+              <button
+                type="button"
+                onClick={() => openAddSareeModal()}
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#9a7230] px-3 text-xs font-semibold text-white"
+              >
+                <Plus className="h-4 w-4" />
+                Add
+              </button>
+              <Link
+                href="/shop"
+                target="_blank"
+                aria-label="View website"
+                className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#1f1a15]/12 text-[#4a423a]"
+              >
+                <ExternalLink className="h-4 w-4" />
+              </Link>
+            </div>
           </div>
 
-          <nav className="flex gap-1.5 overflow-x-auto p-3 lg:flex-1 lg:flex-col lg:p-4" aria-label="Admin sections">
+          <nav className="no-scrollbar hidden gap-1.5 overflow-x-auto p-3 lg:flex lg:flex-1 lg:flex-col lg:p-4" aria-label="Admin sections">
             {navItems.map(({ id, label, icon: Icon, count }) => {
               const active = activeTab === id;
               return (
@@ -995,7 +1020,7 @@ export function SimpleAdminDashboard() {
                   <span>{label}</span>
                   {typeof count === "number" && (
                     <span
-                      className={`ml-auto rounded-full px-2 py-0.5 text-[11px] ${
+                      className={`ml-auto rounded-full px-2 py-0.5 text-[11px] lining-nums tabular-nums ${
                         active ? "bg-white/20 text-white" : "bg-[#f2eee7] text-[#574f47]"
                       }`}
                     >
@@ -1038,7 +1063,7 @@ export function SimpleAdminDashboard() {
         </aside>
 
         {/* Main Content */}
-        <main className="min-w-0 p-4 sm:p-6 lg:p-10">
+        <main className="min-w-0 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-10 lg:pb-10">
           {feedback && (
             <div
               role="status"
@@ -1087,7 +1112,7 @@ export function SimpleAdminDashboard() {
                 </button>
               </div>
 
-              <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 <button
                   type="button"
                   onClick={() => setActiveTab("sarees")}
@@ -1096,7 +1121,7 @@ export function SimpleAdminDashboard() {
                   <p className="text-xs font-medium uppercase tracking-wider text-[#6b6259]">
                     Total Sarees
                   </p>
-                  <p className="mt-2 font-serif text-4xl">{products.length}</p>
+                  <p className="mt-2 font-serif text-4xl lining-nums tabular-nums">{products.length}</p>
                   <p className="mt-1 text-xs text-[#6b6259]">
                     {publishedCount} published · {draftCount} draft
                   </p>
@@ -1110,7 +1135,7 @@ export function SimpleAdminDashboard() {
                   <p className="text-xs font-medium uppercase tracking-wider text-[#6b6259]">
                     Categories
                   </p>
-                  <p className="mt-2 font-serif text-4xl">{categories.length}</p>
+                  <p className="mt-2 font-serif text-4xl lining-nums tabular-nums">{categories.length}</p>
                   <p className="mt-1 text-xs text-[#9a7230]">Click to manage →</p>
                 </button>
 
@@ -1122,7 +1147,7 @@ export function SimpleAdminDashboard() {
                   <p className="text-xs font-medium uppercase tracking-wider text-[#6b6259]">
                     Featured Sarees
                   </p>
-                  <p className="mt-2 font-serif text-4xl">{featuredProducts.length}</p>
+                  <p className="mt-2 font-serif text-4xl lining-nums tabular-nums">{featuredProducts.length}</p>
                   <p className="mt-1 text-xs text-[#6b6259]">Highlighted in store</p>
                 </button>
 
@@ -1137,7 +1162,7 @@ export function SimpleAdminDashboard() {
                   <p className="text-xs font-medium uppercase tracking-wider text-[#6b6259]">
                     Drafts
                   </p>
-                  <p className="mt-2 font-serif text-4xl">{draftCount}</p>
+                  <p className="mt-2 font-serif text-4xl lining-nums tabular-nums">{draftCount}</p>
                   <p className="mt-1 text-xs text-[#6b6259]">Hidden from customers</p>
                 </button>
               </div>
@@ -1478,7 +1503,7 @@ export function SimpleAdminDashboard() {
                   <p className="mt-1 text-sm text-[#6b6259]">
                     All sarees, categories, storefront banners, and collections are saved in{" "}
                     <code className="rounded bg-[#f2eee7] px-1.5 py-0.5 text-xs">Cloud Firestore</code>{" "}
-                    with 60-second caching and instant tag revalidation. Uploaded photos are stored securely in{" "}
+                    with real-time live sync and instant path revalidation. Uploaded photos are stored securely in{" "}
                     <code className="rounded bg-[#f2eee7] px-1.5 py-0.5 text-xs">Cloudinary</code>.
                   </p>
                 </div>
@@ -1502,7 +1527,7 @@ export function SimpleAdminDashboard() {
                   <Link
                     href="/"
                     target="_blank"
-                    className="inline-flex items-center gap-2 rounded-lg border border-[#1f1a15]/15 px-4 py-2 text-xs font-medium text-[#1f1a15] hover:bg-[#f2eee7]"
+                    className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#1f1a15]/15 px-4 py-2 text-xs font-medium text-[#1f1a15] hover:bg-[#f2eee7]"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     Open Public Homepage
@@ -1510,11 +1535,19 @@ export function SimpleAdminDashboard() {
                   <Link
                     href="/shop"
                     target="_blank"
-                    className="inline-flex items-center gap-2 rounded-lg border border-[#1f1a15]/15 px-4 py-2 text-xs font-medium text-[#1f1a15] hover:bg-[#f2eee7]"
+                    className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#1f1a15]/15 px-4 py-2 text-xs font-medium text-[#1f1a15] hover:bg-[#f2eee7]"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     Open Public Shop
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => void handleLogout()}
+                    className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-200 px-4 py-2 text-xs font-medium text-red-700 hover:bg-red-50 lg:hidden"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Log out
+                  </button>
                 </div>
               </div>
             </div>
@@ -1522,15 +1555,152 @@ export function SimpleAdminDashboard() {
         </main>
       </div>
 
+      {/* Mobile Bottom Tab Bar */}
+      <nav
+        aria-label="Mobile admin navigation"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[#1f1a15]/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      >
+        {(
+          [
+            { id: "dashboard", label: "Home", icon: LayoutDashboard },
+            { id: "sarees", label: "Sarees", icon: ShoppingBag },
+            { id: "categories", label: "Groups", icon: FolderOpen },
+            { id: "storefront", label: "Store", icon: Sparkles },
+          ] as const
+        ).map(({ id, label, icon: Icon }) => {
+          const active = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setActiveTab(id);
+                setSelectedCategorySlug(null);
+              }}
+              className={`flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 text-[10px] font-medium transition ${
+                active ? "text-[#9a7230]" : "text-[#6b6259]"
+              }`}
+            >
+              <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.2 : 1.7} />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          className={`flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 text-[10px] font-medium transition ${
+            activeTab === "featured" || activeTab === "security" || activeTab === "settings"
+              ? "text-[#9a7230]"
+              : "text-[#6b6259]"
+          }`}
+        >
+          <Menu className="h-[18px] w-[18px]" strokeWidth={1.7} />
+          <span>More</span>
+        </button>
+      </nav>
+
+      {/* Mobile Slide-Over Menu Drawer */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 flex lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Admin menu"
+        >
+          <button
+            type="button"
+            aria-label="Close menu backdrop"
+            onClick={() => setMobileMenuOpen(false)}
+            className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
+          />
+          <div className="relative z-10 flex h-full w-[82vw] max-w-[300px] flex-col bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#1f1a15]/10 px-5 py-4">
+              <div>
+                <p className="font-serif text-xl font-semibold tracking-[0.22em]">GRAND</p>
+                <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-[#9a7230]">
+                  Admin Panel
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close menu"
+                className="flex h-10 w-10 items-center justify-center rounded-lg text-[#574f47] hover:bg-[#f2eee7]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex-1 space-y-1 overflow-y-auto p-3">
+              {navItems.map(({ id, label, icon: Icon, count }) => {
+                const active = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(id);
+                      setSelectedCategorySlug(null);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-4 text-sm font-medium transition ${
+                      active ? "bg-[#1f1a15] text-white" : "text-[#4a423a] hover:bg-[#f2eee7]"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span>{label}</span>
+                    {typeof count === "number" && (
+                      <span
+                        className={`ml-auto rounded-full px-2 py-0.5 text-[11px] lining-nums tabular-nums ${
+                          active ? "bg-white/20 text-white" : "bg-[#f2eee7] text-[#574f47]"
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="space-y-2 border-t border-[#1f1a15]/10 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              {adminUser && (
+                <div className="rounded-lg bg-[#f8f6f2] px-3 py-2">
+                  <p className="truncate text-xs font-medium text-[#1f1a15]">{adminUser.email}</p>
+                  <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9a7230]">
+                    {adminUser.role.replace("_", " ")}
+                  </p>
+                </div>
+              )}
+              <Link
+                href="/shop"
+                target="_blank"
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#1f1a15]/15 px-3 text-xs font-medium text-[#4a423a]"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                View Website
+              </Link>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-red-50 px-3 text-xs font-medium text-red-700"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Log out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Add / Edit Saree Modal */}
       {sareeModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="saree-modal-title"
         >
-          <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+          <div className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:p-6">
             <div className="flex items-center justify-between border-b border-[#1f1a15]/10 pb-4">
               <h2 id="saree-modal-title" className="font-serif text-2xl font-normal">
                 {editingProduct ? "Edit Saree" : "Add New Saree"}
@@ -1539,7 +1709,7 @@ export function SimpleAdminDashboard() {
                 type="button"
                 onClick={() => setSareeModalOpen(false)}
                 aria-label="Close modal"
-                className="rounded-lg p-1.5 text-[#6b6259] hover:bg-[#f2eee7]"
+                className="flex h-10 w-10 items-center justify-center rounded-lg text-[#6b6259] hover:bg-[#f2eee7]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1548,7 +1718,7 @@ export function SimpleAdminDashboard() {
             <form onSubmit={handleSaveSaree} className="mt-5 space-y-5">
               {/* Multiple Saree Photos */}
               <div>
-                <div className="mb-2 flex items-center justify-between">
+                <div className="mb-2 flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
                   <label className="block text-sm font-medium text-[#1f1a15]">
                     Saree Photos ({sareeImages.length})
                   </label>
@@ -1684,7 +1854,7 @@ export function SimpleAdminDashboard() {
                   onChange={(e) => setSareeName(e.target.value)}
                   required
                   placeholder="e.g. Kanchipuram Gold Silk Saree"
-                  className="h-11 w-full rounded-lg border border-[#1f1a15]/20 bg-white px-3.5 text-sm outline-none focus:border-[#9a7230] focus:ring-2 focus:ring-[#9a7230]/20"
+                  className="h-11 w-full rounded-lg border border-[#1f1a15]/20 bg-white px-3.5 text-base outline-none focus:border-[#9a7230] focus:ring-2 focus:ring-[#9a7230]/20 sm:text-sm"
                 />
               </div>
 
@@ -1699,7 +1869,7 @@ export function SimpleAdminDashboard() {
                     value={sareeCategory}
                     onChange={(e) => setSareeCategory(e.target.value)}
                     required
-                    className="h-11 flex-1 rounded-lg border border-[#1f1a15]/20 bg-white px-3.5 text-sm outline-none focus:border-[#9a7230] focus:ring-2 focus:ring-[#9a7230]/20"
+                    className="h-11 flex-1 rounded-lg border border-[#1f1a15]/20 bg-white px-3.5 text-base outline-none focus:border-[#9a7230] focus:ring-2 focus:ring-[#9a7230]/20 sm:text-sm"
                   >
                     <option value="" disabled>
                       Select a category
@@ -1737,7 +1907,7 @@ export function SimpleAdminDashboard() {
                     onChange={(e) => setSareePrice(e.target.value)}
                     required
                     placeholder="e.g. 12500"
-                    className="h-11 w-full rounded-lg border border-[#1f1a15]/20 bg-white px-3.5 text-sm outline-none focus:border-[#9a7230] focus:ring-2 focus:ring-[#9a7230]/20"
+                    className="h-11 w-full rounded-lg border border-[#1f1a15]/20 bg-white px-3.5 text-base outline-none focus:border-[#9a7230] focus:ring-2 focus:ring-[#9a7230]/20 sm:text-sm"
                   />
                 </div>
                 <div>
@@ -1752,7 +1922,7 @@ export function SimpleAdminDashboard() {
                     value={sareeComparePrice}
                     onChange={(e) => setSareeComparePrice(e.target.value)}
                     placeholder="e.g. 15000"
-                    className="h-11 w-full rounded-lg border border-[#1f1a15]/20 bg-white px-3.5 text-sm outline-none focus:border-[#9a7230] focus:ring-2 focus:ring-[#9a7230]/20"
+                    className="h-11 w-full rounded-lg border border-[#1f1a15]/20 bg-white px-3.5 text-base outline-none focus:border-[#9a7230] focus:ring-2 focus:ring-[#9a7230]/20 sm:text-sm"
                   />
                 </div>
               </div>
@@ -1850,12 +2020,12 @@ export function SimpleAdminDashboard() {
       {/* Quick Add / Rename Category Modal */}
       {categoryModalOpen && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="category-modal-title"
         >
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+          <div className="w-full max-w-sm rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:p-6">
             <div className="flex items-center justify-between border-b border-[#1f1a15]/10 pb-3">
               <h2 id="category-modal-title" className="font-serif text-2xl font-normal">
                 {editingCategory ? "Rename Category" : "New Category"}
@@ -1883,7 +2053,7 @@ export function SimpleAdminDashboard() {
                   onChange={(e) => setNewCategoryName(e.target.value)}
                   required
                   placeholder="e.g. Banarasi Silk"
-                  className="h-11 w-full rounded-lg border border-[#1f1a15]/20 bg-white px-3.5 text-sm outline-none focus:border-[#9a7230] focus:ring-2 focus:ring-[#9a7230]/20"
+                  className="h-11 w-full rounded-lg border border-[#1f1a15]/20 bg-white px-3.5 text-base outline-none focus:border-[#9a7230] focus:ring-2 focus:ring-[#9a7230]/20 sm:text-sm"
                 />
               </div>
 
@@ -1919,12 +2089,12 @@ export function SimpleAdminDashboard() {
       {/* Delete Confirmation Modal */}
       {deleteTarget && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-modal-title"
         >
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+          <div className="w-full max-w-sm rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:p-6">
             <h2 id="delete-modal-title" className="font-serif text-2xl font-normal">
               Confirm Delete
             </h2>

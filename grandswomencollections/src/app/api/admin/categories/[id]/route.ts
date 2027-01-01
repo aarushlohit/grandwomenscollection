@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { getAdminSession, requireAdminApi } from "@/lib/server/admin-auth";
+import { getAdminSession, refreshAdminSessionCookie, requireAdminApi } from "@/lib/server/admin-auth";
 import { recordAuditEvent } from "@/lib/server/audit-log";
 import { deleteCategory, readCatalog, saveCategory } from "@/lib/server/catalog-store";
-import { isSameOrigin } from "@/lib/server/security";
+import { isSafeImageUrl, isSameOrigin, isValidResourceId } from "@/lib/server/security";
 
 export const dynamic = "force-dynamic";
 
@@ -25,9 +25,22 @@ export async function PUT(
   }
 
   const { id } = await context.params;
+  if (!isValidResourceId(id)) {
+    return NextResponse.json({ error: "Invalid category id." }, { status: 400 });
+  }
   try {
-    const body = (await request.json()) as { name?: string };
-    const name = typeof body?.name === "string" ? body.name.trim() : "";
+    const body = (await request.json()) as {
+      name?: string;
+      description?: string;
+      image?: string;
+    };
+    const catalog = await readCatalog();
+    const existing = catalog.categories.find((c) => c.id === id);
+    if (!existing) {
+      return NextResponse.json({ error: "Category not found." }, { status: 404 });
+    }
+
+    const name = body?.name !== undefined ? String(body.name).trim() : existing.title;
     if (!name || name.length < 2) {
       return NextResponse.json({ error: "Please enter a category name (at least 2 characters)." }, { status: 400 });
     }
@@ -35,10 +48,18 @@ export async function PUT(
       return NextResponse.json({ error: "Category name must be 60 characters or fewer." }, { status: 400 });
     }
 
-    const catalog = await readCatalog();
-    const existing = catalog.categories.find((c) => c.id === id);
-    if (!existing) {
-      return NextResponse.json({ error: "Category not found." }, { status: 404 });
+    const description =
+      body?.description !== undefined
+        ? String(body.description).trim().slice(0, 200)
+        : existing.description;
+
+    let image = existing.image;
+    if (body?.image !== undefined) {
+      const candidate = String(body.image).trim();
+      if (!isSafeImageUrl(candidate)) {
+        return NextResponse.json({ error: "Invalid cover image URL." }, { status: 400 });
+      }
+      image = candidate;
     }
 
     const duplicate = catalog.categories.some(
@@ -48,7 +69,7 @@ export async function PUT(
       return NextResponse.json({ error: `A category named "${name}" already exists.` }, { status: 409 });
     }
 
-    const updated = { ...existing, title: name };
+    const updated = { ...existing, title: name, description, image };
     await saveCategory(updated);
 
     const session = await getAdminSession();
@@ -61,7 +82,9 @@ export async function PUT(
       outcome: "success",
     });
 
-    return NextResponse.json({ category: updated });
+    const res = NextResponse.json({ category: updated });
+    if (session) refreshAdminSessionCookie(res, session);
+    return res;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to rename category.";
     const statusCode = message.includes("not configured") ? 503 : 400;
@@ -88,6 +111,9 @@ export async function DELETE(
   }
 
   const { id } = await context.params;
+  if (!isValidResourceId(id)) {
+    return NextResponse.json({ error: "Invalid category id." }, { status: 400 });
+  }
   try {
     const catalog = await readCatalog();
     const category = catalog.categories.find((c) => c.id === id);
@@ -117,7 +143,9 @@ export async function DELETE(
       outcome: "success",
     });
 
-    return NextResponse.json({ deletedId: id });
+    const res = NextResponse.json({ deletedId: id });
+    if (session) refreshAdminSessionCookie(res, session);
+    return res;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to delete category.";
     const statusCode = message.includes("not configured") ? 503 : 500;

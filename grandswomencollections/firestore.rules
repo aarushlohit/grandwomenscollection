@@ -9,10 +9,6 @@ service cloud.firestore {
       return signedIn() && request.auth.token.role is string && request.auth.token.role in roles;
     }
 
-    function isAdmin() {
-      return hasRole(['admin', 'super_admin']);
-    }
-
     function hasOperationsAccess() {
       return hasRole(['staff', 'admin', 'soc_admin', 'super_admin']);
     }
@@ -60,6 +56,11 @@ service cloud.firestore {
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() <= 120
         && isTimestamp(request.resource.data.updatedAt);
+
+      match /cartHistory/{entryId} {
+        allow read: if owns(userId) || hasOperationsAccess();
+        allow write: if false;
+      }
     }
 
     match /wishlists/{userId} {

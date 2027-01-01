@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { DEFAULT_STOREFRONT_CONFIG } from "@/lib/storefront-defaults";
 import type { Category, Product, StorefrontConfig } from "@/types";
 
@@ -26,7 +26,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const [storefront, setStorefront] = useState<StorefrontConfig>(DEFAULT_STOREFRONT_CONFIG);
   const [loaded, setLoaded] = useState(false);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     try {
       const [catalogRes, storefrontRes] = await Promise.all([
         fetch("/api/catalog", { cache: "no-store" }),
@@ -46,11 +46,21 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoaded(true);
     }
-  }
+  }, []);
 
   useEffect(() => {
     void refresh();
-  }, []);
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    const handleFocus = () => void refresh();
+    window.addEventListener("focus", handleFocus);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.removeEventListener("focus", handleFocus);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [refresh]);
 
   return (
     <CatalogContext.Provider value={{ products, categories, storefront, loaded, refresh }}>

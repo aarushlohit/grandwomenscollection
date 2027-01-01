@@ -41,7 +41,21 @@ async function logHoneypotEvent(request: Request, action: string, route: string,
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json().catch(() => ({}))) as {
+    const contentLength = Number(request.headers.get("content-length") ?? "0");
+    if (Number.isFinite(contentLength) && contentLength > 4096) {
+      return NextResponse.json(
+        { ok: false, error: "Payload too large." },
+        { status: 413, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    const rawText = await request.text();
+    if (rawText.length > 4096) {
+      return NextResponse.json(
+        { ok: false, error: "Payload too large." },
+        { status: 413, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    const body = (rawText ? JSON.parse(rawText) : {}) as {
       action?: unknown;
       route?: unknown;
       email?: unknown;

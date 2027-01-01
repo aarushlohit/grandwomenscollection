@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 export const ADMIN_COOKIE_NAME = "grand_admin_session";
+/** Non-secret UI hint cookie (never trusted by APIs — avoids extra /api/admin/auth fetch for normal shoppers). */
+export const ADMIN_UI_HINT_COOKIE_NAME = "gwc_admin_ui";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days absolute expiry
 const SESSION_IDLE_TIMEOUT_MS = 2 * 60 * 60 * 1000; // 2 hours idle timeout
 
@@ -359,11 +361,47 @@ export function setAdminSessionCookie(
     path: "/",
     maxAge: SESSION_MAX_AGE_SECONDS,
   });
+  response.cookies.set(ADMIN_UI_HINT_COOKIE_NAME, "1", {
+    httpOnly: false,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SESSION_MAX_AGE_SECONDS,
+  });
+}
+
+/**
+ * Slides `lastActive` forward on authenticated admin writes without extending the 7-day `iat`.
+ */
+export function refreshAdminSessionCookie(response: NextResponse, session: AdminSession): void {
+  const remainingSec = Math.max(60, Math.floor((session.exp - Date.now()) / 1000));
+  const token = createAdminSessionToken({ email: session.email, role: session.role }, session.iat);
+  response.cookies.set(ADMIN_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: remainingSec,
+  });
+  response.cookies.set(ADMIN_UI_HINT_COOKIE_NAME, "1", {
+    httpOnly: false,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: remainingSec,
+  });
 }
 
 export function clearAdminSessionCookie(response: NextResponse): void {
   response.cookies.set(ADMIN_COOKIE_NAME, "", {
     httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 0,
+  });
+  response.cookies.set(ADMIN_UI_HINT_COOKIE_NAME, "", {
+    httpOnly: false,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",

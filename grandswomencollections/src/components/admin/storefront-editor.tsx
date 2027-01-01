@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState, type ChangeEvent } from "react";
-import { ImagePlus, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { ImagePlus, Loader2, Plus, Save, Sparkles, Trash2 } from "lucide-react";
 import { DEFAULT_STOREFRONT_CONFIG } from "@/lib/storefront-defaults";
+import { FESTIVAL_OPTIONS, getActiveFestival } from "@/lib/festivals";
+import type { FestivalMode } from "@/lib/festivals";
 import type { StorefrontCard, StorefrontCollection, StorefrontConfig } from "@/types";
 
 async function uploadSingleToCloudinary(file: File): Promise<string> {
@@ -108,7 +110,7 @@ export function StorefrontEditor({
       ...prev,
       collections: [
         ...prev.collections,
-        { id, slug: `collection-${prev.collections.length + 1}`, title: "New Collection", season: "2026", description: "", image: "" },
+        { id, slug: `collection-${prev.collections.length + 1}`, title: "New Collection", season: String(new Date().getFullYear()), description: "", image: "" },
       ],
     }));
   }
@@ -124,25 +126,65 @@ export function StorefrontEditor({
     return <div className="rounded-xl border border-[#1f1a15]/10 bg-white p-8 text-sm text-[#6b6259]">Loading storefront configuration…</div>;
   }
 
+  const autoDetected = getActiveFestival(new Date(), "auto");
+  const effectiveFestival = getActiveFestival(new Date(), config.festivalMode ?? "auto");
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div>
           <h1 className="font-serif text-3xl font-normal sm:text-4xl">Storefront &amp; Placeholders</h1>
           <p className="mt-1 text-sm text-[#6b6259]">
-            Upload images to Cloudinary and edit copy for every homepage section and collection dynamically.
+            Manage festival decorations, Cloudinary banners, copy, and collections dynamically.
           </p>
         </div>
         <button
           type="button"
           onClick={() => void saveAll()}
           disabled={saving}
-          className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#9a7230] px-5 text-sm font-semibold text-white transition hover:bg-[#825e25] disabled:opacity-60"
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#9a7230] px-5 text-sm font-semibold text-white transition hover:bg-[#825e25] disabled:opacity-60"
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           Save Changes
         </button>
       </div>
+
+      {/* Automatic Festival Decorations */}
+      <SectionBox title="Festival Decorations (Automatic by Date)">
+        <div className="grid gap-4 md:grid-cols-2 md:items-end">
+          <label className="block">
+            <span className="text-xs font-medium text-[#4a423a]">Decoration Mode</span>
+            <select
+              value={config.festivalMode ?? "auto"}
+              onChange={(e) =>
+                setConfig((p) => ({ ...p, festivalMode: e.target.value as FestivalMode }))
+              }
+              className="mt-1 h-11 w-full rounded-lg border border-[#1f1a15]/15 bg-white px-3 text-base outline-none focus:border-[#9a7230] sm:text-sm"
+            >
+              {FESTIVAL_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label} — {opt.hint}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex items-start gap-3 rounded-xl border border-[#9a7230]/25 bg-[#faf4e8] px-4 py-3 text-xs text-[#5b441f]">
+            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#9a7230]" />
+            <div>
+              <p className="font-semibold">
+                {effectiveFestival
+                  ? `Showing now: ${effectiveFestival.greeting}`
+                  : "No festival active right now"}
+              </p>
+              <p className="mt-0.5 text-[#6b5a3e]">
+                {autoDetected
+                  ? `Auto-detected for today (IST): ${autoDetected.name} (${autoDetected.dateHint}).`
+                  : "Decorations turn on automatically for New Year, Pongal, Holi, Tamil Puthandu, Onam, Navaratri, Deepavali, Christmas, and national days."}
+              </p>
+            </div>
+          </div>
+        </div>
+      </SectionBox>
 
       {/* Brand Story */}
       <SectionBox title="Brand Story Section">
@@ -220,17 +262,17 @@ export function StorefrontEditor({
                     onUpload={(e) => void handleUpload(`col-${idx}`, e, (url) => updateCollection(idx, { image: url }))}
                   />
                 </div>
-                <div className="mt-3 flex items-center justify-between gap-3">
+                <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                   <input
                     value={col.description}
                     onChange={(e) => updateCollection(idx, { description: e.target.value })}
                     placeholder="Short description"
-                    className="flex-1 rounded-lg border border-[#1f1a15]/15 bg-white px-3 py-2 text-sm outline-none focus:border-[#9a7230]"
+                    className="h-11 flex-1 rounded-lg border border-[#1f1a15]/15 bg-white px-3 text-base outline-none focus:border-[#9a7230] sm:h-10 sm:text-sm"
                   />
                   <button
                     type="button"
                     onClick={() => removeCollection(idx)}
-                    className="inline-flex h-9 items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-medium text-red-700 hover:bg-red-100"
+                    className="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-medium text-red-700 hover:bg-red-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> Remove
                   </button>
@@ -287,6 +329,18 @@ export function StorefrontEditor({
           ))}
         </div>
       </SectionBox>
+
+      <div className="sticky bottom-[72px] z-20 flex justify-end pt-1 lg:static">
+        <button
+          type="button"
+          onClick={() => void saveAll()}
+          disabled={saving}
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#9a7230] px-6 text-sm font-semibold text-white shadow-lg transition hover:bg-[#825e25] disabled:opacity-60 lg:w-auto lg:shadow-sm"
+        >
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+          {saving ? "Saving…" : "Save All Storefront Changes"}
+        </button>
+      </div>
     </div>
   );
 }
@@ -330,8 +384,8 @@ function CardListEditor({
 
 function SectionBox({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-[#1f1a15]/10 bg-white p-5">
-      <div className="mb-4 flex items-center justify-between gap-3">
+    <div className="rounded-xl border border-[#1f1a15]/10 bg-white p-4 sm:p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-medium text-[#1f1a15]">{title}</h2>
         {action}
       </div>
@@ -347,7 +401,7 @@ function Field({ label, value, onChange }: { label: string; value: string; onCha
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 h-10 w-full rounded-lg border border-[#1f1a15]/15 bg-white px-3 text-sm outline-none focus:border-[#9a7230]"
+        className="mt-1 h-11 w-full rounded-lg border border-[#1f1a15]/15 bg-white px-3 text-base outline-none focus:border-[#9a7230] sm:h-10 sm:text-sm"
       />
     </label>
   );
@@ -369,14 +423,14 @@ function ImageUploadField({
   return (
     <div className="block">
       <span className="text-xs font-medium text-[#4a423a]">{label}</span>
-      <div className="mt-1 flex items-center gap-2">
+      <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:items-center">
         <input
           value={url}
           onChange={(e) => onChangeUrl(e.target.value)}
           placeholder="Leave blank for placeholder or upload →"
-          className="h-10 min-w-0 flex-1 rounded-lg border border-[#1f1a15]/15 bg-white px-3 text-sm outline-none focus:border-[#9a7230]"
+          className="h-11 min-w-0 flex-1 rounded-lg border border-[#1f1a15]/15 bg-white px-3 text-base outline-none focus:border-[#9a7230] sm:h-10 sm:text-sm"
         />
-        <label className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#1f1a15]/15 bg-[#f4efe6] px-3 text-xs font-medium text-[#7d5b22] hover:bg-[#eadfcd]">
+        <label className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#1f1a15]/15 bg-[#f4efe6] px-3 text-xs font-medium text-[#7d5b22] hover:bg-[#eadfcd] sm:h-10">
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />}
           {busy ? "Uploading" : "Upload"}
           <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={busy} onChange={onUpload} />

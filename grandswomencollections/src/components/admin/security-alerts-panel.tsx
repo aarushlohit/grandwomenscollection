@@ -84,7 +84,7 @@ export function SecurityAlertsPanel() {
         </button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Total Alerts" value={summary.total} tone="neutral" />
         <StatCard label="Honeypot Triggers" value={summary.honeypot} tone="danger" />
         <StatCard label="Decoy Admin Logins" value={summary.decoyLogins} tone="warn" />
@@ -98,46 +98,73 @@ export function SecurityAlertsPanel() {
         {events.length === 0 ? (
           <p className="mt-4 text-sm text-[#6b6259]">No honeypot triggers or decoy login attempts recorded yet.</p>
         ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#1f1a15]/10 text-[10px] uppercase tracking-wider text-[#6b6259]">
-                <tr>
-                  <th className="py-2 pr-4">Time</th>
-                  <th className="py-2 pr-4">Severity</th>
-                  <th className="py-2 pr-4">Action</th>
-                  <th className="py-2 pr-4">Route</th>
-                  <th className="py-2 pr-4">IP</th>
-                  <th className="py-2">User-Agent</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#1f1a15]/5">
-                {events.map((event) => (
-                  <tr key={event.id}>
-                    <td className="whitespace-nowrap py-2.5 pr-4 text-[#6b6259]">
+          <>
+            <div className="mt-4 space-y-3 md:hidden">
+              {events.map((event) => (
+                <div key={event.id} className="rounded-xl border border-[#1f1a15]/10 bg-[#faf8f4] p-3.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                        event.severity === "critical"
+                          ? "bg-red-100 text-red-800"
+                          : event.severity === "high"
+                            ? "bg-amber-100 text-amber-800"
+                            : "bg-slate-100 text-slate-700"
+                      }`}
+                    >
+                      {event.severity}
+                    </span>
+                    <span className="text-[11px] text-[#6b6259]">
                       {event.createdAt ? new Date(event.createdAt).toLocaleString() : "—"}
-                    </td>
-                    <td className="py-2.5 pr-4">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                          event.severity === "critical"
-                            ? "bg-red-100 text-red-800"
-                            : event.severity === "high"
-                              ? "bg-amber-100 text-amber-800"
-                              : "bg-slate-100 text-slate-700"
-                        }`}
-                      >
-                        {event.severity}
-                      </span>
-                    </td>
-                    <td className="py-2.5 pr-4 font-medium text-[#1f1a15]">{event.action || event.type}</td>
-                    <td className="py-2.5 pr-4 font-mono text-[11px] text-[#4a423a]">{event.route || "—"}</td>
-                    <td className="whitespace-nowrap py-2.5 pr-4 font-mono text-[11px] text-[#1f1a15]">{event.sourceIp}</td>
-                    <td className="max-w-[240px] truncate py-2.5 text-[#6b6259]">{event.userAgent}</td>
+                    </span>
+                  </div>
+                  <p className="mt-2 font-medium text-[#1f1a15]">{event.action || event.type}</p>
+                  <p className="mt-1 break-all font-mono text-[11px] text-[#4a423a]">{event.route || "—"}</p>
+                  <p className="mt-1 font-mono text-[11px] text-[#6b6259]">IP: {event.sourceIp}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[#1f1a15]/10 text-[10px] uppercase tracking-wider text-[#6b6259]">
+                  <tr>
+                    <th className="py-2 pr-4">Time</th>
+                    <th className="py-2 pr-4">Severity</th>
+                    <th className="py-2 pr-4">Action</th>
+                    <th className="py-2 pr-4">Route</th>
+                    <th className="py-2 pr-4">IP</th>
+                    <th className="py-2">User-Agent</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-[#1f1a15]/5">
+                  {events.map((event) => (
+                    <tr key={event.id}>
+                      <td className="whitespace-nowrap py-2.5 pr-4 text-[#6b6259]">
+                        {event.createdAt ? new Date(event.createdAt).toLocaleString() : "—"}
+                      </td>
+                      <td className="py-2.5 pr-4">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                            event.severity === "critical"
+                              ? "bg-red-100 text-red-800"
+                              : event.severity === "high"
+                                ? "bg-amber-100 text-amber-800"
+                                : "bg-slate-100 text-slate-700"
+                          }`}
+                        >
+                          {event.severity}
+                        </span>
+                      </td>
+                      <td className="py-2.5 pr-4 font-medium text-[#1f1a15]">{event.action || event.type}</td>
+                      <td className="py-2.5 pr-4 font-mono text-[11px] text-[#4a423a]">{event.route || "—"}</td>
+                      <td className="whitespace-nowrap py-2.5 pr-4 font-mono text-[11px] text-[#1f1a15]">{event.sourceIp}</td>
+                      <td className="max-w-[240px] truncate py-2.5 text-[#6b6259]">{event.userAgent}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 
@@ -146,32 +173,50 @@ export function SecurityAlertsPanel() {
         {audits.length === 0 ? (
           <p className="mt-4 text-sm text-[#6b6259]">No admin audit entries recorded yet.</p>
         ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#1f1a15]/10 text-[10px] uppercase tracking-wider text-[#6b6259]">
-                <tr>
-                  <th className="py-2 pr-4">Time</th>
-                  <th className="py-2 pr-4">Actor</th>
-                  <th className="py-2 pr-4">Action</th>
-                  <th className="py-2 pr-4">Outcome</th>
-                  <th className="py-2">IP</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#1f1a15]/5">
-                {audits.map((a) => (
-                  <tr key={a.id}>
-                    <td className="whitespace-nowrap py-2 pr-4 text-[#6b6259]">
-                      {a.timestamp ? new Date(a.timestamp).toLocaleString() : "—"}
-                    </td>
-                    <td className="py-2 pr-4 text-[#1f1a15]">{a.actorEmail}</td>
-                    <td className="py-2 pr-4 font-mono text-[11px]">{a.action}</td>
-                    <td className="py-2 pr-4 capitalize">{a.outcome}</td>
-                    <td className="py-2 font-mono text-[11px] text-[#6b6259]">{a.ip}</td>
+          <>
+            <div className="mt-4 space-y-3 md:hidden">
+              {audits.map((a) => (
+                <div key={a.id} className="rounded-xl border border-[#1f1a15]/10 bg-[#faf8f4] p-3.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] font-medium text-[#1f1a15]">{a.action}</span>
+                    <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-medium capitalize text-[#4a423a]">
+                      {a.outcome}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 break-all text-[#4a423a]">{a.actorEmail}</p>
+                  <p className="mt-1 text-[11px] text-[#6b6259]">
+                    {a.timestamp ? new Date(a.timestamp).toLocaleString() : "—"} · {a.ip}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[#1f1a15]/10 text-[10px] uppercase tracking-wider text-[#6b6259]">
+                  <tr>
+                    <th className="py-2 pr-4">Time</th>
+                    <th className="py-2 pr-4">Actor</th>
+                    <th className="py-2 pr-4">Action</th>
+                    <th className="py-2 pr-4">Outcome</th>
+                    <th className="py-2">IP</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-[#1f1a15]/5">
+                  {audits.map((a) => (
+                    <tr key={a.id}>
+                      <td className="whitespace-nowrap py-2 pr-4 text-[#6b6259]">
+                        {a.timestamp ? new Date(a.timestamp).toLocaleString() : "—"}
+                      </td>
+                      <td className="py-2 pr-4 text-[#1f1a15]">{a.actorEmail}</td>
+                      <td className="py-2 pr-4 font-mono text-[11px]">{a.action}</td>
+                      <td className="py-2 pr-4 capitalize">{a.outcome}</td>
+                      <td className="py-2 font-mono text-[11px] text-[#6b6259]">{a.ip}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

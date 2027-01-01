@@ -122,4 +122,5 @@ export const DEFAULT_STOREFRONT_CONFIG: StorefrontConfig = {
     subtitle: "We preserve what matters, and reinterpret it for today.",
   },
   collections: [],
+  festivalMode: "auto",
 };

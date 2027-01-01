@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getAdminSession, requireAdminApi } from "@/lib/server/admin-auth";
+import { getAdminSession, refreshAdminSessionCookie, requireAdminApi } from "@/lib/server/admin-auth";
 import { recordAuditEvent } from "@/lib/server/audit-log";
 import { isSafeHref, isSafeImageUrl, isSameOrigin } from "@/lib/server/security";
 import { readStorefrontConfig, saveStorefrontConfig } from "@/lib/server/storefront-store";
@@ -74,12 +74,29 @@ const storefrontSchema = z.object({
       }),
     )
     .max(20),
+  festivalMode: z
+    .enum([
+      "auto",
+      "none",
+      "new-year",
+      "pongal",
+      "republic-day",
+      "holi",
+      "tamil-puthandu",
+      "independence-day",
+      "onam",
+      "navaratri",
+      "diwali",
+      "christmas",
+    ])
+    .optional()
+    .default("auto"),
 });
 
 export async function GET() {
   const unauthorized = await requireAdminApi();
   if (unauthorized) return unauthorized;
-  const storefront = await readStorefrontConfig({ bypassCache: true });
+  const storefront = await readStorefrontConfig();
   return NextResponse.json({ storefront }, { headers: { "Cache-Control": "no-store" } });
 }
 
@@ -111,7 +128,9 @@ export async function PUT(request: Request) {
       outcome: "success",
     });
 
-    return NextResponse.json({ storefront: saved }, { headers: { "Cache-Control": "no-store" } });
+    const res = NextResponse.json({ storefront: saved }, { headers: { "Cache-Control": "no-store" } });
+    if (session) refreshAdminSessionCookie(res, session);
+    return res;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to save storefront settings.";
     return NextResponse.json(

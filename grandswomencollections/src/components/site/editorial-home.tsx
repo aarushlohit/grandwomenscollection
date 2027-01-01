@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, ArrowUpRight, Check, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Plus, Sparkles } from "lucide-react";
 import { ProductCard } from "@/components/site/product-card";
 import { EditorialPlaceholder } from "@/components/site/editorial-placeholder";
+import { EditableImageOverlay, EditableText } from "@/components/admin/editable-slot";
+import { useInlineEdit } from "@/components/admin/inline-edit-provider";
 import { useCatalog } from "@/components/catalog-provider";
 
 const reveal = {
@@ -44,13 +45,12 @@ export function EditorialHome() {
       <Craftsmanship />
       <Occasions />
       <Philosophy />
-      <GrandLetter />
     </div>
   );
 }
 
 function BrandStory() {
-  const { storefront } = useCatalog();
+  const { storefront, updateDraft } = useInlineEdit();
   const s = storefront.brandStory;
   return (
     <section className="editorial-section relative py-16 md:py-24 lg:py-28">
@@ -66,8 +66,18 @@ function BrandStory() {
                 sizes="(max-width:1024px) 92vw, 46vw"
               />
             ) : (
-              <EditorialPlaceholder label="Brand Story Portrait" sublabel="Set image in Admin → Storefront" />
+              <EditorialPlaceholder label={s.eyebrow || "Grand Women's Collections"} sublabel="Photo coming soon" />
             )}
+            <EditableImageOverlay
+              label="Brand Story Portrait"
+              currentUrl={s.image}
+              onApply={(url) =>
+                updateDraft((prev) => ({
+                  ...prev,
+                  brandStory: { ...prev.brandStory, image: url },
+                }))
+              }
+            />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#140e0a]/65 via-[#140e0a]/20 to-transparent" />
 
             <motion.div
@@ -79,10 +89,34 @@ function BrandStory() {
             >
               <div>
                 <p className="font-serif text-4xl font-normal leading-none tracking-[-0.02em] text-[#e5c27a] lining-nums tabular-nums sm:text-[42px]">
-                  {s.badgeValue}
+                  <EditableText
+                    label="Heritage Badge Number"
+                    value={s.badgeValue}
+                    maxLength={20}
+                    onApply={(val) =>
+                      updateDraft((prev) => ({
+                        ...prev,
+                        brandStory: { ...prev.brandStory, badgeValue: val },
+                      }))
+                    }
+                  >
+                    {s.badgeValue}
+                  </EditableText>
                 </p>
                 <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#f7f4ed]/85">
-                  {s.badgeLabel}
+                  <EditableText
+                    label="Heritage Badge Label"
+                    value={s.badgeLabel}
+                    maxLength={80}
+                    onApply={(val) =>
+                      updateDraft((prev) => ({
+                        ...prev,
+                        brandStory: { ...prev.brandStory, badgeLabel: val },
+                      }))
+                    }
+                  >
+                    {s.badgeLabel}
+                  </EditableText>
                 </p>
               </div>
               <Link
@@ -97,23 +131,110 @@ function BrandStory() {
         </motion.div>
 
         <motion.div {...reveal} className="max-w-[600px]">
-          <Kicker>{s.eyebrow}</Kicker>
+          <Kicker>
+            <EditableText
+              label="Story Eyebrow"
+              value={s.eyebrow}
+              maxLength={80}
+              onApply={(val) =>
+                updateDraft((prev) => ({
+                  ...prev,
+                  brandStory: { ...prev.brandStory, eyebrow: val },
+                }))
+              }
+            >
+              {s.eyebrow}
+            </EditableText>
+          </Kicker>
           <h2 className="mt-5 font-serif text-[clamp(2.9rem,5.4vw,5.4rem)] font-light leading-[0.94] tracking-[-0.035em] text-[#171310] dark:text-[#f7f4ed]">
-            {s.heading}{" "}
-            <em className="font-normal text-[#8e6727] dark:text-[#e2c282]">{s.emphasis}</em>
+            <EditableText
+              label="Story Heading"
+              value={s.heading}
+              maxLength={120}
+              onApply={(val) =>
+                updateDraft((prev) => ({
+                  ...prev,
+                  brandStory: { ...prev.brandStory, heading: val },
+                }))
+              }
+            >
+              {s.heading}
+            </EditableText>{" "}
+            <em className="font-normal text-[#8e6727] dark:text-[#e2c282]">
+              <EditableText
+                label="Highlighted Word"
+                value={s.emphasis}
+                maxLength={80}
+                onApply={(val) =>
+                  updateDraft((prev) => ({
+                    ...prev,
+                    brandStory: { ...prev.brandStory, emphasis: val },
+                  }))
+                }
+              >
+                {s.emphasis}
+              </EditableText>
+            </em>
           </h2>
           <p className="mt-6 max-w-[34rem] text-[15px] leading-7 text-[#5b5248] sm:text-base sm:leading-8 dark:text-[#eee9de]/72">
-            {s.body}
+            <EditableText
+              label="Story Paragraph"
+              value={s.body}
+              multiline
+              maxLength={600}
+              onApply={(val) =>
+                updateDraft((prev) => ({
+                  ...prev,
+                  brandStory: { ...prev.brandStory, body: val },
+                }))
+              }
+            >
+              {s.body}
+            </EditableText>
           </p>
 
-          <div className="mt-8 grid grid-cols-3 divide-x divide-[#281e16]/10 rounded-2xl border border-[#281e16]/10 bg-white/65 px-2 py-5 shadow-[0_14px_40px_-24px_rgba(36,27,22,0.18)] backdrop-blur-xl sm:px-4 dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.04]">
-            {s.stats.map((stat) => (
-              <div key={stat.label} className="px-3 text-center sm:px-5 sm:text-left">
-                <p className="font-serif text-[clamp(1.65rem,2.6vw,2.45rem)] font-medium leading-none tracking-[-0.02em] text-[#9b722f] lining-nums tabular-nums dark:text-[#e2c282]">
-                  {stat.value}
+          <div className="mt-8 grid grid-cols-3 divide-x divide-[#281e16]/10 rounded-2xl border border-[#281e16]/10 bg-white/65 px-1 py-4 shadow-[0_14px_40px_-24px_rgba(36,27,22,0.18)] backdrop-blur-xl sm:px-4 sm:py-5 dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.04]">
+            {s.stats.map((stat, idx) => (
+              <div key={`${stat.label}-${idx}`} className="px-2 text-center sm:px-5 sm:text-left">
+                <p className="font-serif text-[clamp(1.25rem,4.8vw,2.45rem)] font-medium leading-none tracking-[-0.02em] text-[#9b722f] lining-nums tabular-nums dark:text-[#e2c282]">
+                  <EditableText
+                    label={`Highlight ${idx + 1} Value`}
+                    value={stat.value}
+                    maxLength={24}
+                    onApply={(val) =>
+                      updateDraft((prev) => ({
+                        ...prev,
+                        brandStory: {
+                          ...prev.brandStory,
+                          stats: prev.brandStory.stats.map((st, i) =>
+                            i === idx ? { ...st, value: val } : st,
+                          ),
+                        },
+                      }))
+                    }
+                  >
+                    {stat.value}
+                  </EditableText>
                 </p>
-                <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#665c52] dark:text-[#eee9de]/60">
-                  {stat.label}
+                <p className="mt-1.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-[#665c52] sm:mt-2 sm:text-[10px] sm:tracking-[0.16em] dark:text-[#eee9de]/60">
+                  <EditableText
+                    label={`Highlight ${idx + 1} Label`}
+                    value={stat.label}
+                    maxLength={40}
+                    onApply={(val) =>
+                      updateDraft((prev) => ({
+                        ...prev,
+                        brandStory: {
+                          ...prev.brandStory,
+                          stats: prev.brandStory.stats.map((st, i) =>
+                            i === idx ? { ...st, label: val } : st,
+                          ),
+                        },
+                      }))
+                    }
+                  >
+                    {stat.label}
+                  </EditableText>
                 </p>
               </div>
             ))}
@@ -140,7 +261,7 @@ function BrandStory() {
 }
 
 function Collections() {
-  const { storefront } = useCatalog();
+  const { storefront, updateDraft } = useInlineEdit();
   return (
     <section className="relative border-t border-[#281e16]/8 py-16 md:py-24 dark:border-white/10">
       <div className="mx-auto max-w-[1380px] px-5 md:px-8 xl:px-10">
@@ -160,7 +281,7 @@ function Collections() {
         </motion.div>
 
         <div className="mt-10 grid gap-5 md:mt-14 md:grid-cols-3 md:gap-6">
-          {storefront.houseCollections.map((story) => (
+          {storefront.houseCollections.map((story, idx) => (
             <motion.div key={story.id} {...reveal}>
               <EditorialImageLink
                 title={story.title}
@@ -169,6 +290,30 @@ function Collections() {
                 image={story.image}
                 href={safeHref(story.href)}
                 aspect="aspect-[4/5]"
+                onChangeImage={(url) =>
+                  updateDraft((prev) => ({
+                    ...prev,
+                    houseCollections: prev.houseCollections.map((c, i) =>
+                      i === idx ? { ...c, image: url } : c,
+                    ),
+                  }))
+                }
+                onChangeTitle={(val) =>
+                  updateDraft((prev) => ({
+                    ...prev,
+                    houseCollections: prev.houseCollections.map((c, i) =>
+                      i === idx ? { ...c, title: val } : c,
+                    ),
+                  }))
+                }
+                onChangeNote={(val) =>
+                  updateDraft((prev) => ({
+                    ...prev,
+                    houseCollections: prev.houseCollections.map((c, i) =>
+                      i === idx ? { ...c, note: val } : c,
+                    ),
+                  }))
+                }
               />
             </motion.div>
           ))}
@@ -179,9 +324,14 @@ function Collections() {
 }
 
 function LegacyGrid() {
-  const { storefront } = useCatalog();
+  const { storefront, updateDraft } = useInlineEdit();
   const cards = storefront.legacyCategories;
   if (cards.length === 0) return null;
+  const patchCard = (idx: number, patch: { image?: string; title?: string; note?: string }) =>
+    updateDraft((prev) => ({
+      ...prev,
+      legacyCategories: prev.legacyCategories.map((c, i) => (i === idx ? { ...c, ...patch } : c)),
+    }));
   return (
     <section className="py-16 md:py-24">
       <div className="mx-auto max-w-[1380px] px-5 md:px-8 xl:px-10">
@@ -211,21 +361,30 @@ function LegacyGrid() {
               image={cards[0].image}
               href={safeHref(cards[0].href)}
               aspect="aspect-[4/5] lg:aspect-auto lg:h-full lg:min-h-[600px]"
+              onChangeImage={(url) => patchCard(0, { image: url })}
+              onChangeTitle={(val) => patchCard(0, { title: val })}
+              onChangeNote={(val) => patchCard(0, { note: val })}
             />
           </motion.div>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1 lg:gap-5">
-            {cards.slice(1).map((item) => (
-              <motion.div key={item.id} {...reveal}>
-                <EditorialImageLink
-                  title={item.title}
-                  note={item.note}
-                  image={item.image}
-                  href={safeHref(item.href)}
-                  aspect="aspect-[16/10] lg:aspect-auto lg:h-[188px]"
-                  compact
-                />
-              </motion.div>
-            ))}
+            {cards.slice(1).map((item, offset) => {
+              const idx = offset + 1;
+              return (
+                <motion.div key={item.id} {...reveal}>
+                  <EditorialImageLink
+                    title={item.title}
+                    note={item.note}
+                    image={item.image}
+                    href={safeHref(item.href)}
+                    aspect="aspect-[16/10] lg:aspect-auto lg:h-[188px]"
+                    compact
+                    onChangeImage={(url) => patchCard(idx, { image: url })}
+                    onChangeTitle={(val) => patchCard(idx, { title: val })}
+                    onChangeNote={(val) => patchCard(idx, { note: val })}
+                  />
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -234,7 +393,8 @@ function LegacyGrid() {
 }
 
 function Trending() {
-  const { products } = useCatalog();
+  const { products, loaded } = useCatalog();
+  const { editing, openModal } = useInlineEdit();
   const showcase = products.slice(0, 4);
   return (
     <section className="border-y border-[#281e16]/10 bg-[#efe9dc]/60 py-16 md:py-24 dark:border-white/10 dark:bg-white/[0.02]">
@@ -249,18 +409,39 @@ function Trending() {
               Trending now.
             </h2>
           </div>
-          <Link
-            href="/shop"
-            className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-[#241b16] px-6 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#f7f4ed] transition-colors hover:bg-[#9b722f] dark:bg-[#f7f4ed] dark:text-[#171310]"
-          >
-            View all pieces <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {editing && (
+              <button
+                type="button"
+                onClick={() => openModal({ kind: "saree" })}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#9a7230] px-5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Saree
+              </button>
+            )}
+            <Link
+              href="/shop"
+              className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-[#241b16] px-6 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#f7f4ed] transition-colors hover:bg-[#9b722f] dark:bg-[#f7f4ed] dark:text-[#171310]"
+            >
+              View all pieces <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </motion.div>
 
         {showcase.length > 0 ? (
           <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:mt-12 md:grid-cols-4">
             {showcase.map((product, index) => (
               <ProductCard key={product.id} product={product} index={index} />
+            ))}
+          </div>
+        ) : !loaded ? (
+          <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:mt-12 md:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <div key={idx} className="space-y-3">
+                <div className="aspect-[3/4] animate-pulse rounded-[20px] bg-[#e6dfd1] dark:bg-white/5" />
+                <div className="h-4 w-2/3 animate-pulse rounded bg-[#e6dfd1] dark:bg-white/5" />
+                <div className="h-3 w-1/3 animate-pulse rounded bg-[#e6dfd1] dark:bg-white/5" />
+              </div>
             ))}
           </div>
         ) : (
@@ -280,7 +461,7 @@ function Trending() {
 }
 
 function FeaturedEdit() {
-  const { storefront } = useCatalog();
+  const { storefront, updateDraft } = useInlineEdit();
   const b = storefront.bridalEdit;
   return (
     <section className="px-4 py-12 sm:px-6 md:px-8 md:py-16">
@@ -298,18 +479,72 @@ function FeaturedEdit() {
           />
         ) : (
           <div className="absolute inset-0">
-            <EditorialPlaceholder tone="dark" sublabel="Upload banner in Admin → Storefront" />
+            <EditorialPlaceholder tone="dark" sublabel="Photo coming soon" />
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0f0a07]/90 via-[#0f0a07]/55 to-[#0f0a07]/15 md:bg-gradient-to-r md:from-[#0f0a07]/88 md:via-[#0f0a07]/50 md:to-transparent" />
+        <EditableImageOverlay
+          label="Bridal Edit Banner"
+          currentUrl={b.image}
+          position="top-right"
+          buttonLabel={b.image ? "Change Banner" : "Add Banner"}
+          onApply={(url) =>
+            updateDraft((prev) => ({
+              ...prev,
+              bridalEdit: { ...prev.bridalEdit, image: url },
+            }))
+          }
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0f0a07]/90 via-[#0f0a07]/55 to-[#0f0a07]/15 md:bg-gradient-to-r md:from-[#0f0a07]/88 md:via-[#0f0a07]/50 md:to-transparent" />
         <div className="relative flex min-h-[500px] items-end p-7 text-[#f7f4ed] sm:p-12 md:min-h-[560px] md:items-center md:p-16">
           <div className="max-w-[580px]">
-            <Kicker light>{b.eyebrow}</Kicker>
+            <Kicker light>
+              <EditableText
+                label="Banner Eyebrow"
+                value={b.eyebrow}
+                maxLength={80}
+                onApply={(val) =>
+                  updateDraft((prev) => ({ ...prev, bridalEdit: { ...prev.bridalEdit, eyebrow: val } }))
+                }
+              >
+                {b.eyebrow}
+              </EditableText>
+            </Kicker>
             <h2 className="mt-5 font-serif text-[clamp(2.8rem,5.4vw,5.25rem)] font-light leading-[0.94] tracking-[-0.035em]">
-              {b.heading} <em className="font-normal text-[#e5c27a]">{b.emphasis}</em>
+              <EditableText
+                label="Banner Heading"
+                value={b.heading}
+                maxLength={140}
+                onApply={(val) =>
+                  updateDraft((prev) => ({ ...prev, bridalEdit: { ...prev.bridalEdit, heading: val } }))
+                }
+              >
+                {b.heading}
+              </EditableText>{" "}
+              <em className="font-normal text-[#e5c27a]">
+                <EditableText
+                  label="Banner Highlight"
+                  value={b.emphasis}
+                  maxLength={80}
+                  onApply={(val) =>
+                    updateDraft((prev) => ({ ...prev, bridalEdit: { ...prev.bridalEdit, emphasis: val } }))
+                  }
+                >
+                  {b.emphasis}
+                </EditableText>
+              </em>
             </h2>
             <p className="mt-5 max-w-md text-sm leading-7 text-[#f7f4ed]/80 sm:text-[15px]">
-              {b.copy}
+              <EditableText
+                label="Banner Description"
+                value={b.copy}
+                multiline
+                maxLength={400}
+                onApply={(val) =>
+                  updateDraft((prev) => ({ ...prev, bridalEdit: { ...prev.bridalEdit, copy: val } }))
+                }
+              >
+                {b.copy}
+              </EditableText>
             </p>
             <Link
               href={safeHref(b.href)}
@@ -325,7 +560,7 @@ function FeaturedEdit() {
 }
 
 function Craftsmanship() {
-  const { storefront } = useCatalog();
+  const { storefront, updateDraft } = useInlineEdit();
   return (
     <section className="relative overflow-hidden bg-[#1e1611] py-16 text-[#f7f4ed] md:py-24">
       <div
@@ -351,7 +586,7 @@ function Craftsmanship() {
         </motion.div>
 
         <div className="mt-10 grid gap-6 md:mt-14 md:grid-cols-3">
-          {storefront.craftItems.map((item) => (
+          {storefront.craftItems.map((item, idx) => (
             <motion.figure key={item.id} {...reveal} className="group">
               <div className="relative aspect-[4/5] overflow-hidden rounded-[22px] bg-[#2a2019] ring-1 ring-white/10">
                 {item.image ? (
@@ -363,16 +598,61 @@ function Craftsmanship() {
                     sizes="(max-width:768px) 92vw, 33vw"
                   />
                 ) : (
-                  <EditorialPlaceholder tone="dark" label={item.title} sublabel="Set in Admin → Storefront" />
+                  <EditorialPlaceholder tone="dark" label={item.title} sublabel="Photo coming soon" />
                 )}
-                <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#16100c]/75 to-transparent" />
+                <EditableImageOverlay
+                  label={`${item.title} Photo`}
+                  currentUrl={item.image}
+                  onApply={(url) =>
+                    updateDraft((prev) => ({
+                      ...prev,
+                      craftItems: prev.craftItems.map((c, i) =>
+                        i === idx ? { ...c, image: url } : c,
+                      ),
+                    }))
+                  }
+                />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#16100c]/75 to-transparent" />
                 <span className="absolute bottom-4 left-4 rounded-full border border-white/20 bg-[#1c140e]/65 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#e5c27a] backdrop-blur-lg">
                   {item.tag}
                 </span>
               </div>
               <figcaption className="mt-4">
-                <h3 className="font-serif text-2xl font-light text-[#f7f4ed]">{item.title}</h3>
-                <p className="mt-1.5 text-sm leading-6 text-[#eee9de]/65">{item.copy}</p>
+                <h3 className="font-serif text-2xl font-light text-[#f7f4ed]">
+                  <EditableText
+                    label="Craft Title"
+                    value={item.title}
+                    maxLength={100}
+                    onApply={(val) =>
+                      updateDraft((prev) => ({
+                        ...prev,
+                        craftItems: prev.craftItems.map((c, i) =>
+                          i === idx ? { ...c, title: val } : c,
+                        ),
+                      }))
+                    }
+                  >
+                    {item.title}
+                  </EditableText>
+                </h3>
+                <p className="mt-1.5 text-sm leading-6 text-[#eee9de]/65">
+                  <EditableText
+                    label="Craft Caption"
+                    value={item.copy}
+                    multiline
+                    maxLength={300}
+                    onApply={(val) =>
+                      updateDraft((prev) => ({
+                        ...prev,
+                        craftItems: prev.craftItems.map((c, i) =>
+                          i === idx ? { ...c, copy: val } : c,
+                        ),
+                      }))
+                    }
+                  >
+                    {item.copy}
+                  </EditableText>
+                </p>
               </figcaption>
             </motion.figure>
           ))}
@@ -383,7 +663,7 @@ function Craftsmanship() {
 }
 
 function Occasions() {
-  const { storefront } = useCatalog();
+  const { storefront, updateDraft } = useInlineEdit();
   return (
     <section className="py-16 md:py-24">
       <div className="mx-auto max-w-[1380px] px-5 md:px-8 xl:px-10">
@@ -411,6 +691,30 @@ function Occasions() {
                 href={safeHref(item.href)}
                 aspect="h-full"
                 compact
+                onChangeImage={(url) =>
+                  updateDraft((prev) => ({
+                    ...prev,
+                    occasions: prev.occasions.map((o, i) =>
+                      i === idx ? { ...o, image: url } : o,
+                    ),
+                  }))
+                }
+                onChangeTitle={(val) =>
+                  updateDraft((prev) => ({
+                    ...prev,
+                    occasions: prev.occasions.map((o, i) =>
+                      i === idx ? { ...o, title: val } : o,
+                    ),
+                  }))
+                }
+                onChangeNote={(val) =>
+                  updateDraft((prev) => ({
+                    ...prev,
+                    occasions: prev.occasions.map((o, i) =>
+                      i === idx ? { ...o, note: val } : o,
+                    ),
+                  }))
+                }
               />
             </motion.div>
           ))}
@@ -421,79 +725,51 @@ function Occasions() {
 }
 
 function Philosophy() {
-  const { storefront } = useCatalog();
+  const { storefront, updateDraft } = useInlineEdit();
   const p = storefront.philosophy;
   return (
     <section className="border-y border-[#281e16]/10 bg-[#efe9dc]/45 px-5 py-20 text-center md:py-28 dark:border-white/10 dark:bg-white/[0.02]">
       <motion.div {...reveal} className="mx-auto max-w-[920px]">
         <Kicker>{p.eyebrow}</Kicker>
         <blockquote className="mt-6 font-serif text-[clamp(2.6rem,6vw,5.6rem)] font-light leading-[0.96] tracking-[-0.035em] text-[#171310] dark:text-[#f7f4ed]">
-          “{p.quote} <em className="font-normal text-[#8e6727] dark:text-[#e2c282]">{p.emphasis}</em>”
+          “
+          <EditableText
+            label="Philosophy Quote"
+            value={p.quote}
+            maxLength={160}
+            onApply={(val) =>
+              updateDraft((prev) => ({ ...prev, philosophy: { ...prev.philosophy, quote: val } }))
+            }
+          >
+            {p.quote}
+          </EditableText>{" "}
+          <em className="font-normal text-[#8e6727] dark:text-[#e2c282]">
+            <EditableText
+              label="Quote Highlight"
+              value={p.emphasis}
+              maxLength={80}
+              onApply={(val) =>
+                updateDraft((prev) => ({ ...prev, philosophy: { ...prev.philosophy, emphasis: val } }))
+              }
+            >
+              {p.emphasis}
+            </EditableText>
+          </em>
+          ”
         </blockquote>
         <p className="mx-auto mt-6 max-w-md text-sm leading-7 text-[#5b5248] sm:text-base dark:text-[#eee9de]/65">
-          {p.subtitle}
+          <EditableText
+            label="Quote Subtitle"
+            value={p.subtitle}
+            multiline
+            maxLength={240}
+            onApply={(val) =>
+              updateDraft((prev) => ({ ...prev, philosophy: { ...prev.philosophy, subtitle: val } }))
+            }
+          >
+            {p.subtitle}
+          </EditableText>
         </p>
-      </motion.div>
-    </section>
-  );
-}
-
-function GrandLetter() {
-  const [email, setEmail] = useState("");
-  const [joined, setJoined] = useState(false);
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!email.trim()) return;
-    setJoined(true);
-    setEmail("");
-  }
-
-  return (
-    <section className="px-4 py-16 sm:px-6 md:px-8 md:py-20">
-      <motion.div
-        {...reveal}
-        className="mx-auto grid max-w-[1380px] gap-10 rounded-[28px] border border-[#281e16]/10 bg-white/70 p-8 shadow-[0_24px_60px_-30px_rgba(36,27,22,0.18)] backdrop-blur-xl sm:p-12 md:grid-cols-[1.1fr_0.9fr] md:items-center md:p-14 dark:border-white/10 dark:bg-white/[0.04]"
-      >
-        <div>
-          <Kicker>The Grand Letter</Kicker>
-          <h2 className="mt-4 max-w-[14ch] font-serif text-[clamp(2.3rem,4.4vw,4rem)] font-light leading-[0.96] tracking-[-0.03em]">
-            Stories, collections &amp; pieces <em className="font-normal text-[#8e6727] dark:text-[#e2c282]">worth remembering.</em>
-          </h2>
-        </div>
-        {joined ? (
-          <div className="flex items-center gap-3 rounded-2xl border border-emerald-700/20 bg-emerald-700/8 px-6 py-5 text-sm font-medium text-emerald-900 dark:text-emerald-200">
-            <Check className="h-5 w-5 shrink-0" />
-            <span>Thank you for joining the Grand Letter.</span>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <label htmlFor="grand-letter" className="sr-only">
-              Email address
-            </label>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <input
-                id="grand-letter"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="Your email address"
-                className="min-h-12 flex-1 rounded-full border border-[#281e16]/16 bg-[#fbf8f2] px-5 text-sm text-[#171310] outline-none placeholder:text-[#716b63] focus:border-[#b98a3d] dark:border-white/15 dark:bg-white/5 dark:text-[#f7f4ed]"
-              />
-              <button
-                type="submit"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#241b16] px-6 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#f7f4ed] transition-colors hover:bg-[#9b722f] dark:bg-[#f7f4ed] dark:text-[#171310]"
-              >
-                Join <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-            <p className="px-2 text-xs text-[#665c52] dark:text-[#eee9de]/50">
-              Occasional letters. No noise.
-            </p>
-          </form>
-        )}
       </motion.div>
     </section>
   );
@@ -519,6 +795,9 @@ function EditorialImageLink({
   href,
   aspect,
   compact = false,
+  onChangeImage,
+  onChangeTitle,
+  onChangeNote,
 }: {
   title: string;
   note?: string;
@@ -527,6 +806,9 @@ function EditorialImageLink({
   href: string;
   aspect: string;
   compact?: boolean;
+  onChangeImage?: (url: string) => void;
+  onChangeTitle?: (val: string) => void;
+  onChangeNote?: (val: string) => void;
 }) {
   return (
     <Link
@@ -542,9 +824,16 @@ function EditorialImageLink({
           sizes="(max-width:768px) 94vw, 50vw"
         />
       ) : (
-        <EditorialPlaceholder tone="dark" sublabel="Set image in Admin" />
+        <EditorialPlaceholder tone="dark" sublabel="Photo coming soon" />
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#0f0a07]/92 via-[#0f0a07]/45 via-[48%] to-transparent" />
+      {onChangeImage && (
+        <EditableImageOverlay
+          label={`${title} Photo`}
+          currentUrl={image}
+          onApply={onChangeImage}
+        />
+      )}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0f0a07]/92 via-[#0f0a07]/45 via-[48%] to-transparent" />
       <div
         className={`absolute inset-x-0 bottom-0 text-[#f7f4ed] ${
           compact ? "p-5 md:p-6" : "p-6 md:p-7"
@@ -552,9 +841,15 @@ function EditorialImageLink({
       >
         <div className="flex items-end justify-between gap-4">
           <div className="min-w-0">
-            {note && (
+            {note !== undefined && (
               <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#e5c27a]">
-                {note}
+                {onChangeNote ? (
+                  <EditableText label="Card Label" value={note} maxLength={120} onApply={onChangeNote}>
+                    {note}
+                  </EditableText>
+                ) : (
+                  note
+                )}
               </p>
             )}
             <h3
@@ -564,7 +859,13 @@ function EditorialImageLink({
                   : "text-[clamp(1.75rem,2.6vw,2.6rem)]"
               } font-serif font-light leading-[1.02] tracking-[-0.02em]`}
             >
-              {title}
+              {onChangeTitle ? (
+                <EditableText label="Card Title" value={title} maxLength={120} onApply={onChangeTitle}>
+                  {title}
+                </EditableText>
+              ) : (
+                title
+              )}
             </h3>
             {copy && (
               <p className="mt-2 max-w-[30ch] text-xs leading-5 text-[#f7f4ed]/78 sm:text-[13px]">

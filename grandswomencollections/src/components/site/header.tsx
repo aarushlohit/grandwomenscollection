@@ -26,7 +26,10 @@ export function SiteHeader() {
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
   const { user, signOut } = useAuth();
-  const cartCount = useCartStore((state) => state.items.length);
+  const cartHydrated = useCartStore((state) => state.hydrated);
+  const cartCount = useCartStore((state) =>
+    cartHydrated ? state.items.reduce((sum, item) => sum + item.quantity, 0) : 0,
+  );
   const wishlistCount = useWishlistStore((state) => state.productIds.length);
   const onHero = pathname === "/" && !scrolled;
 
@@ -43,10 +46,10 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="pointer-events-none fixed inset-x-0 top-5 z-50 flex justify-center px-3">
-        <div className={`pointer-events-auto flex h-14 w-full max-w-[1040px] items-center justify-between rounded-full border px-3 transition-[background-color,border-color,box-shadow] duration-300 sm:px-4 ${onHero ? "border-white/25 bg-white/10 shadow-[0_12px_45px_rgba(17,12,8,0.12)] backdrop-blur-xl" : "border-[#281e16]/12 bg-[#fbf8f2]/95 shadow-[0_10px_34px_rgba(36,27,22,0.1)] backdrop-blur-2xl dark:border-white/12 dark:bg-[#191410]/95"}`}>
-          <Link href="/" aria-label="Grand Women’s Collections home" className={`flex min-h-11 shrink-0 items-center px-2 ${foreground}`}>
-            <span className="font-serif text-[19px] font-semibold tracking-[0.25em]">GRAND</span>
+      <header className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-2.5 sm:top-5 sm:px-3">
+        <div className={`pointer-events-auto flex h-[52px] w-full max-w-[1040px] items-center justify-between rounded-full border px-2.5 transition-[background-color,border-color,box-shadow] duration-300 sm:h-14 sm:px-4 ${onHero ? "border-white/25 bg-white/10 shadow-[0_12px_45px_rgba(17,12,8,0.12)] backdrop-blur-xl" : "border-[#281e16]/12 bg-[#fbf8f2]/95 shadow-[0_10px_34px_rgba(36,27,22,0.1)] backdrop-blur-2xl dark:border-white/12 dark:bg-[#191410]/95"}`}>
+          <Link href="/" aria-label="Grand Women’s Collections home" className={`flex min-h-11 shrink-0 items-center px-1.5 sm:px-2 ${foreground}`}>
+            <span className="font-serif text-[16px] font-semibold tracking-[0.18em] sm:text-[19px] sm:tracking-[0.25em]">GRAND</span>
           </Link>
 
           <nav className="hidden items-center lg:flex" aria-label="Main navigation">
@@ -88,15 +91,20 @@ export function SiteHeader() {
       </header>
 
       <AnimatePresence>
-        {mobileOpen && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="fixed inset-0 z-[60] bg-[#f7f4ed] text-[#171310] dark:bg-[#171310] dark:text-[#f7f4ed]">
-          <div className="flex h-full flex-col px-5 py-5">
+        {mobileOpen && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="fixed inset-0 z-[60] overflow-y-auto bg-[#f7f4ed] text-[#171310] dark:bg-[#171310] dark:text-[#f7f4ed]">
+          <div className="flex min-h-full flex-col px-5 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             <div className="flex h-14 items-center justify-between border-b border-current/10">
               <span className="font-serif text-xl font-semibold tracking-[0.25em]">GRAND</span>
               <button onClick={() => setMobileOpen(false)} aria-label="Close menu" className="flex h-11 w-11 items-center justify-center rounded-full border border-current/10"><X className="h-5 w-5" /></button>
             </div>
-            <nav className="flex flex-1 flex-col justify-center" aria-label="Mobile navigation">
-              {navLinks.map((link, index) => <motion.div key={link.href} initial={{ opacity: 0, transform: "translateY(18px)" }} animate={{ opacity: 1, transform: "translateY(0)" }} transition={{ duration: 0.55, delay: index * 0.045, ease: [0.16, 1, 0.3, 1] }}><Link href={link.href} className="group flex min-h-16 items-baseline justify-between border-b border-current/10 py-3 font-serif text-[clamp(2.7rem,13vw,4.5rem)] font-light leading-none tracking-[-0.035em]"><span>{link.label}</span><span className="font-sans text-[9px] uppercase tracking-[0.2em] opacity-35">0{index + 1}</span></Link></motion.div>)}
+            <nav className="flex flex-1 flex-col justify-center py-4" aria-label="Mobile navigation">
+              {navLinks.map((link, index) => <motion.div key={link.href} initial={{ opacity: 0, transform: "translateY(18px)" }} animate={{ opacity: 1, transform: "translateY(0)" }} transition={{ duration: 0.55, delay: index * 0.045, ease: [0.16, 1, 0.3, 1] }}><Link href={link.href} className="group flex min-h-14 items-baseline justify-between border-b border-current/10 py-3 font-serif text-[clamp(2.2rem,10vw,4.5rem)] font-light leading-none tracking-[-0.035em]"><span>{link.label}</span><span className="font-sans text-[9px] uppercase tracking-[0.2em] opacity-35">0{index + 1}</span></Link></motion.div>)}
             </nav>
+            <div className="grid grid-cols-3 gap-2 pb-3 text-[10px] font-semibold uppercase tracking-[0.14em]">
+              <Link href="/cart" className="flex min-h-11 items-center justify-center rounded-full border border-current/10">Bag ({cartCount})</Link>
+              <Link href="/orders" className="flex min-h-11 items-center justify-center rounded-full border border-current/10">Orders</Link>
+              <Link href="/wishlist" className="flex min-h-11 items-center justify-center rounded-full border border-current/10">Wishlist</Link>
+            </div>
             <div className="grid grid-cols-2 gap-2 border-t border-current/10 pt-4">
               {user ? (
                 <>

@@ -2,17 +2,20 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { ChevronDown, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { ChevronDown, Plus, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
 import { ProductCard } from "@/components/site/product-card";
 import { EditorialPlaceholder } from "@/components/site/editorial-placeholder";
+import { EditableImageOverlay } from "@/components/admin/editable-slot";
+import { useInlineEdit } from "@/components/admin/inline-edit-provider";
 import { useCatalog } from "@/components/catalog-provider";
 
 const sortOptions = ["Featured", "Price: Low to High", "Price: High to Low", "Newest", "Best Rated"];
 
 export default function ShopPage() {
-  const { products, categories, storefront } = useCatalog();
+  const { products, categories, loaded } = useCatalog();
+  const { storefront, editing, updateDraft, openModal } = useInlineEdit();
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState("Featured");
@@ -51,13 +54,25 @@ export default function ShopPage() {
             />
           ) : (
             <div className="absolute inset-0">
-              <EditorialPlaceholder tone="dark" sublabel="Banner configurable in Admin" />
+              <EditorialPlaceholder tone="dark" sublabel="Grand Women's Collections" />
             </div>
           )}
           <div className="absolute inset-0 bg-gradient-to-r from-[#0f0a07]/85 via-[#0f0a07]/45 to-transparent" />
+          <EditableImageOverlay
+            label="Shop Header Banner"
+            currentUrl={heroBanner}
+            position="top-right"
+            buttonLabel="Change Banner"
+            onApply={(url) =>
+              updateDraft((prev) => ({
+                ...prev,
+                bridalEdit: { ...prev.bridalEdit, image: url },
+              }))
+            }
+          />
           <div className="container relative z-10 flex min-h-[52svh] items-end py-14 md:py-20">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.38em] text-[#e5c27a]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.38em] text-[#e5c27a]" suppressHydrationWarning>
                 The Grand edit · {new Date().getFullYear()}
               </p>
               <h1 className="mt-4 max-w-4xl font-serif text-[clamp(3.6rem,9vw,7.8rem)] font-light leading-[0.82] tracking-[-0.045em] text-[#f7f4ed]">
@@ -153,11 +168,27 @@ export default function ShopPage() {
                   <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#716b63] lining-nums tabular-nums">
                     {filtered.length} {filtered.length === 1 ? "piece" : "pieces"}
                   </p>
-                  {selectedCategory && (
-                    <button onClick={() => setSelectedCategory(null)} className="text-[10px] uppercase tracking-[0.14em] underline underline-offset-4">
-                      Clear filter
-                    </button>
-                  )}
+                  <div className="flex items-center gap-3">
+                    {editing && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openModal({
+                            kind: "saree",
+                            defaultCategorySlug: selectedCategory ?? undefined,
+                          })
+                        }
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#9a7230] px-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-white"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Add Saree
+                      </button>
+                    )}
+                    {selectedCategory && (
+                      <button onClick={() => setSelectedCategory(null)} className="text-[10px] uppercase tracking-[0.14em] underline underline-offset-4">
+                        Clear filter
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -165,6 +196,16 @@ export default function ShopPage() {
                 <div className="mt-9 grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 md:grid-cols-3 xl:gap-x-7 xl:gap-y-16">
                   {filtered.map((product, index) => (
                     <ProductCard key={product.id} product={product} index={index} />
+                  ))}
+                </div>
+              ) : !loaded ? (
+                <div className="mt-9 grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 md:grid-cols-3 xl:gap-x-7">
+                  {Array.from({ length: 3 }).map((_, idx) => (
+                    <div key={idx} className="space-y-3">
+                      <div className="aspect-[3/4] animate-pulse rounded-[20px] bg-[#e6dfd1]" />
+                      <div className="h-4 w-2/3 animate-pulse rounded bg-[#e6dfd1]" />
+                      <div className="h-3 w-1/3 animate-pulse rounded bg-[#e6dfd1]" />
+                    </div>
                   ))}
                 </div>
               ) : (
@@ -177,7 +218,7 @@ export default function ShopPage() {
                   </p>
                   <p className="mt-2 max-w-md text-sm text-[#5b5248]">
                     {products.length === 0
-                      ? "New sarees, lehengas, and jewellery will appear here once added from the Admin Panel."
+                      ? "New sarees, lehengas, and jewellery are being curated. Check back soon or message us on WhatsApp for private previews."
                       : "Try another search term or clear your category filter."}
                   </p>
                 </div>

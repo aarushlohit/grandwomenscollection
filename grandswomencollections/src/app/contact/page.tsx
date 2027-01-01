@@ -33,8 +33,8 @@ export default function ContactPage() {
         </section>
 
         <section className="container py-16">
-          <div className="grid gap-12 lg:grid-cols-[1fr_1.2fr] items-start">
-            <div className="space-y-8">
+          <div className="grid items-start gap-12 lg:grid-cols-[1fr_1.2fr]">
+            <div className="min-w-0 space-y-8">
               <div>
                 <h2 className="font-serif text-4xl text-ink dark:text-cream leading-tight">We&apos;d love to assist you.</h2>
                 <p className="mt-4 text-[15px] leading-relaxed text-ink/70 dark:text-cream/70">
@@ -49,20 +49,20 @@ export default function ContactPage() {
                   { icon: MapPin, label: "Boutique Atelier", value: "Kanchipuram & Chennai Luxury Flagship" },
                   { icon: Clock, label: "Hours", value: "Mon-Sat, 10am - 8pm IST" }
                 ].map((item) => (
-                  <div key={item.label} className="glass-card rounded-2xl p-5 border border-black/5 dark:border-white/10 flex items-center gap-5">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gold/10 text-gold">
+                  <div key={item.label} className="glass-card flex items-center gap-4 rounded-2xl border border-black/5 p-4 sm:gap-5 sm:p-5 dark:border-white/10">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gold/10 text-gold">
                       <item.icon className="h-5 w-5" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold">{item.label}</p>
-                      <p className="mt-0.5 text-sm font-semibold text-ink dark:text-cream">{item.value}</p>
+                      <p className="mt-0.5 break-all text-sm font-semibold text-ink sm:break-words dark:text-cream">{item.value}</p>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <ContactForm />
             </div>
           </div>

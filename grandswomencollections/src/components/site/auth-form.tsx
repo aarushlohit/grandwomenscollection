@@ -13,6 +13,7 @@ import {
 import { ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
 import { backend } from "@/lib/firebase/backend";
+import { safeNextPath } from "@/lib/safe-redirect";
 
 const authMessages: Record<string, string> = {
   "auth/invalid-credential": "The email or password does not match our records.",
@@ -69,8 +70,16 @@ function GoogleIcon() {
   );
 }
 
-export function AuthForm({ mode }: { mode: "login" | "register" }) {
+export function AuthForm({
+  mode,
+  nextPath,
+}: {
+  mode: "login" | "register";
+  nextPath?: string;
+}) {
   const router = useRouter();
+  const redirectTarget = safeNextPath(nextPath, "/profile");
+  const isCheckoutFlow = redirectTarget === "/checkout" || redirectTarget === "/cart";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -118,7 +127,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       } else {
         await signInWithEmailAndPassword(auth, email.trim(), password);
       }
-      router.push("/profile");
+      router.push(redirectTarget);
       router.refresh();
     } catch (caught) {
       const code = typeof caught === "object" && caught && "code" in caught ? String(caught.code) : "";
@@ -146,7 +155,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
       await signInWithPopup(auth, provider);
-      router.push("/profile");
+      router.push(redirectTarget);
       router.refresh();
     } catch (caught) {
       const code = typeof caught === "object" && caught && "code" in caught ? String(caught.code) : "";
@@ -160,6 +169,11 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   return (
     <div className="space-y-6">
+      {isCheckoutFlow && (
+        <div className="rounded-2xl border border-[#b98a3d]/35 bg-[#b98a3d]/8 px-4 py-3 text-xs leading-5 text-[#5b441f] dark:text-[#e5c27a]">
+          Sign in to continue to checkout. Your current bag will be preserved and appended to any previous items saved on your account.
+        </div>
+      )}
       <button
         type="button"
         onClick={() => void continueWithGoogle()}

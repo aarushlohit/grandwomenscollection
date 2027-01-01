@@ -1,5 +1,5 @@
 import { FieldValue } from "firebase-admin/firestore";
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { getAdminDb } from "@/lib/server/firebase-admin";
 import type { Category, Product } from "@/types";
 
@@ -10,16 +10,15 @@ export interface CatalogData {
 
 const PRODUCTS_COLLECTION = "products";
 const CATEGORIES_COLLECTION = "categories";
-const CACHE_TTL_MS = 60_000; // 60s in-memory TTL protects Spark 50k/day Firestore read cap.
-
-let cachedCatalog: CatalogData | null = null;
-let cacheExpiresAt = 0;
 
 export function clearCatalogCache(): void {
-  cachedCatalog = null;
-  cacheExpiresAt = 0;
   try {
     revalidateTag("catalog");
+    revalidatePath("/");
+    revalidatePath("/shop");
+    revalidatePath("/categories");
+    revalidatePath("/collections");
+    revalidatePath("/sitemap.xml");
   } catch {
     // Safe outside Next.js request context.
   }
@@ -103,15 +102,10 @@ function normalizeCategory(id: string, data: Record<string, unknown>): Category 
 }
 
 /**
- * Cached Firestore catalog reader. Intentionally returns empty arrays when
- * Firestore contains no products/categories (no hardcoded demo items).
+ * Reads live catalog directly from Firestore so every Vercel serverless instance
+ * immediately reflects admin product/category changes with zero stale Lambda cache.
  */
-export async function readCatalog(options?: { bypassCache?: boolean }): Promise<CatalogData> {
-  const now = Date.now();
-  if (!options?.bypassCache && cachedCatalog && now < cacheExpiresAt) {
-    return cachedCatalog;
-  }
-
+export async function readCatalog(): Promise<CatalogData> {
   const db = getAdminDb();
   if (!db) {
     return { products: [], categories: [] };
@@ -131,13 +125,10 @@ export async function readCatalog(options?: { bypassCache?: boolean }): Promise<
       .map((doc) => normalizeCategory(doc.id, doc.data() as Record<string, unknown>))
       .sort((a, b) => a.title.localeCompare(b.title));
 
-    const result: CatalogData = { products, categories };
-    cachedCatalog = result;
-    cacheExpiresAt = now + CACHE_TTL_MS;
-    return result;
+    return { products, categories };
   } catch (err) {
     console.error("[catalog-store] Firestore read failed:", err);
-    return cachedCatalog ?? { products: [], categories: [] };
+    return { products: [], categories: [] };
   }
 }
 

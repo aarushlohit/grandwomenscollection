@@ -3,15 +3,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Heart, Star } from "lucide-react";
+import { Heart, Pencil, Star } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { useWishlistStore } from "@/store/use-wishlist-store";
+import { useInlineEdit } from "@/components/admin/inline-edit-provider";
 import { EditorialPlaceholder } from "@/components/site/editorial-placeholder";
 import type { Product } from "@/types";
 
 export function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
   const toggleWishlist = useWishlistStore((s) => s.toggle);
   const isWishlisted = useWishlistStore((s) => s.productIds.includes(product.id));
+  const { editing, openModal } = useInlineEdit();
   const discount = product.compareAtPrice
     ? Math.round(((product.compareAtPrice - product.price) / product.compareAtPrice) * 100)
     : 0;
@@ -20,10 +22,10 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 30 }}
+      initial={{ opacity: 0.96, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: "some" }}
-      transition={{ duration: 0.6, delay: index * 0.08 }}
+      transition={{ duration: 0.35, delay: Math.min(index * 0.04, 0.2) }}
       className="h-full"
     >
       <Link href={`/shop/${product.slug}`} className="group flex h-full flex-col">
@@ -52,10 +54,24 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
 
-          {discount > 0 && (
-            <span className="absolute left-3 top-3 rounded-full bg-[#f7f3ec] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink shadow-sm">
-              Save {discount}%
-            </span>
+          {editing ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                openModal({ kind: "saree", existing: product });
+              }}
+              className="absolute left-3 top-3 z-20 inline-flex min-h-9 items-center gap-1 rounded-full border border-[#e5c27a]/65 bg-[#1b140e]/90 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#fce9b5] shadow-md backdrop-blur-md hover:bg-[#9a7230] hover:text-white"
+            >
+              <Pencil className="h-3 w-3" /> Edit
+            </button>
+          ) : (
+            discount > 0 && (
+              <span className="absolute left-3 top-3 rounded-full bg-[#f7f3ec] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink shadow-sm">
+                Save {discount}%
+              </span>
+            )
           )}
 
           <button

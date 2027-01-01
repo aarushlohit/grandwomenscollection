@@ -3,14 +3,16 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { sendEmailVerification, updateProfile } from "firebase/auth";
-import { doc, getDoc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { CheckCircle2, MailCheck, ShieldAlert } from "lucide-react";
 import { AccountEmptyState, AccountShell } from "@/components/site/account-shell";
 import { useAuth } from "@/components/auth-provider";
-import { getClientFirestore } from "@/lib/firebase/client";
+import { useCartSync } from "@/components/cart-sync-provider";
+import { useCartStore } from "@/store/use-cart-store";
 
 export default function ProfilePage() {
   const { user, loading, configured, signOut } = useAuth();
+  const { getIdToken } = useCartSync();
+  const profile = useCartStore((state) => state.profile);
   const [displayName, setDisplayName] = useState("");
   const [phone, setPhone] = useState("");
   const [saving, setSaving] = useState(false);
@@ -19,25 +21,38 @@ export default function ProfilePage() {
   const [verificationSent, setVerificationSent] = useState(false);
 
   useEffect(() => {
-    if (!user || !configured) return;
-    setDisplayName(user.displayName ?? "");
+    if (!user) return;
+    setDisplayName(profile?.displayName || user.displayName || "");
+    setPhone(profile?.phone || "");
+  }, [user, profile]);
+
+  useEffect(() => {
+    if (!user) return;
     let cancelled = false;
     void (async () => {
       try {
-        const snapshot = await getDoc(doc(getClientFirestore(), "users", user.uid));
-        if (!cancelled && snapshot.exists()) {
-          const data = snapshot.data() as { displayName?: string; phone?: string };
-          if (data.displayName) setDisplayName(data.displayName);
-          if (data.phone) setPhone(data.phone);
+        const token = await getIdToken();
+        if (!token) return;
+        const res = await fetch("/api/account/profile", {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          profile?: { displayName?: string; phone?: string };
+        };
+        if (!cancelled && data.profile) {
+          if (data.profile.displayName) setDisplayName(data.profile.displayName);
+          if (data.profile.phone) setPhone(data.profile.phone);
         }
       } catch {
-        // Ignore if user doc has not been provisioned yet.
+        // Keep current auth display values.
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [user, configured]);
+  }, [user, getIdToken]);
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,15 +62,31 @@ export default function ProfilePage() {
     setErrorMessage("");
     try {
       const trimmedName = displayName.trim().slice(0, 120);
+      const token = await getIdToken();
+      if (!token) {
+        setErrorMessage("Please sign in again to update your profile.");
+        return;
+      }
       await updateProfile(user, { displayName: trimmedName });
-      await updateDoc(doc(getClientFirestore(), "users", user.uid), {
-        displayName: trimmedName,
-        phone: phone.trim(),
-        updatedAt: serverTimestamp(),
+      const res = await fetch("/api/account/profile", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ displayName: trimmedName, phone: phone.trim() }),
       });
+      if (!res.ok) {
+        setErrorMessage("Could not update profile right now. Please try again.");
+        return;
+      }
+      const data = (await res.json()) as { profile?: typeof profile };
+      if (data.profile) {
+        useCartStore.getState().applyServerSnapshot({ profile: data.profile });
+      }
       setStatusMessage("Profile updated.");
     } catch {
-      setErrorMessage("Could not update profile. Ensure your account profile has been initialized.");
+      setErrorMessage("Could not update profile right now. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -84,15 +115,15 @@ export default function ProfilePage() {
             title="Make Grand your own."
             description={
               configured
-                ? "Your personal details, delivery addresses, recently viewed pieces and communication preferences will appear here after you sign in."
+                ? "Your personal details, delivery addresses, saved bag, and order history will appear here after you sign in."
                 : "Firebase client configuration (.env.local) is not configured yet. Sign in will be available once NEXT_PUBLIC_FIREBASE_* variables are set."
             }
           />
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/login" className="inline-flex min-h-12 items-center rounded-md bg-ink px-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-cream hover:bg-gold-dark dark:bg-cream dark:text-ink">
+            <Link href="/login?next=/profile" className="inline-flex min-h-12 items-center rounded-md bg-ink px-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-cream hover:bg-gold-dark dark:bg-cream dark:text-ink">
               Sign in
             </Link>
-            <Link href="/register" className="inline-flex min-h-12 items-center rounded-md border border-ink/15 px-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink hover:border-gold dark:border-cream/15 dark:text-cream">
+            <Link href="/register?next=/profile" className="inline-flex min-h-12 items-center rounded-md border border-ink/15 px-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink hover:border-gold dark:border-cream/15 dark:text-cream">
               Create account
             </Link>
           </div>

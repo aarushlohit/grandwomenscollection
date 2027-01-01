@@ -14,28 +14,19 @@ import {
   hashIdentifier,
   recordRateLimitFailure,
 } from "@/lib/server/rate-limit";
+import { isSameOrigin } from "@/lib/server/security";
 
 export const dynamic = "force-dynamic";
-
-function isSameOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) return true;
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  if (!host) return false;
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
-}
 
 export async function GET() {
   const session = await getAdminSession();
   if (!session) {
-    return NextResponse.json(
+    const res = NextResponse.json(
       { authenticated: false, mfaRequired: isMfaRequired() },
       { headers: { "Cache-Control": "no-store" } },
     );
+    clearAdminSessionCookie(res);
+    return res;
   }
   return NextResponse.json(
     {

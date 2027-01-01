@@ -9,7 +9,7 @@ import { useCatalog } from "@/components/catalog-provider";
 
 export default function CategorySlugPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
-  const { products, categories } = useCatalog();
+  const { products, categories, loaded } = useCatalog();
   const category = categories.find((c) => c.slug === slug);
   const categoryProducts = products.filter((p) => p.category === slug);
 
@@ -30,6 +30,16 @@ export default function CategorySlugPage({ params }: { params: Promise<{ slug: s
             <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
               {categoryProducts.map((product, i) => (
                 <ProductCard key={product.id} product={product} index={i} />
+              ))}
+            </div>
+          ) : !loaded ? (
+            <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <div key={idx} className="space-y-3">
+                  <div className="aspect-[3/4] animate-pulse rounded-[20px] bg-[#e6dfd1] dark:bg-white/5" />
+                  <div className="h-4 w-2/3 animate-pulse rounded bg-[#e6dfd1] dark:bg-white/5" />
+                  <div className="h-3 w-1/3 animate-pulse rounded bg-[#e6dfd1] dark:bg-white/5" />
+                </div>
               ))}
             </div>
           ) : (
