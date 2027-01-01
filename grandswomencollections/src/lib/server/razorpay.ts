@@ -124,3 +124,65 @@ export async function issueRazorpayRefund(params: {
   }
   return (await res.json()) as RazorpayRefundResponse;
 }
+
+export interface RazorpayPaymentEntity {
+  id: string;
+  order_id?: string | null;
+  amount: number;
+  amount_refunded: number;
+  refund_status?: string | null;
+  currency: string;
+  status: string; // created | authorized | captured | refunded | failed
+  method?: string;
+  email?: string;
+  contact?: string;
+  error_description?: string | null;
+  created_at: number; // unix seconds
+  notes?: Record<string, string>;
+}
+
+export async function fetchRazorpayPayment(paymentId: string): Promise<RazorpayPaymentEntity> {
+  const res = await fetch(`${RAZORPAY_API_BASE}/payments/${encodeURIComponent(paymentId)}`, {
+    method: "GET",
+    headers: { Authorization: getAuthHeader() },
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`Razorpay payment fetch failed (${res.status}): ${errText.slice(0, 200)}`);
+  }
+  return (await res.json()) as RazorpayPaymentEntity;
+}
+
+export async function fetchRazorpayOrderPayments(
+  razorpayOrderId: string,
+): Promise<RazorpayPaymentEntity[]> {
+  const res = await fetch(
+    `${RAZORPAY_API_BASE}/orders/${encodeURIComponent(razorpayOrderId)}/payments`,
+    {
+      method: "GET",
+      headers: { Authorization: getAuthHeader() },
+      signal: AbortSignal.timeout(12_000),
+    },
+  );
+  if (!res.ok) {
+    return [];
+  }
+  const data = (await res.json()) as { items?: RazorpayPaymentEntity[] };
+  return Array.isArray(data.items) ? data.items : [];
+}
+
+export async function fetchRecentRazorpayPayments(count = 25): Promise<RazorpayPaymentEntity[]> {
+  const safeCount = Math.min(50, Math.max(1, Math.round(count)));
+  const res = await fetch(`${RAZORPAY_API_BASE}/payments?count=${safeCount}`, {
+    method: "GET",
+    headers: { Authorization: getAuthHeader() },
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`Razorpay payments list failed (${res.status}): ${errText.slice(0, 200)}`);
+  }
+  const data = (await res.json()) as { items?: RazorpayPaymentEntity[] };
+  return Array.isArray(data.items) ? data.items : [];
+}

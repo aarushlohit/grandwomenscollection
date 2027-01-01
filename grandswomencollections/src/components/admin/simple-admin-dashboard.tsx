@@ -30,17 +30,19 @@ import {
   Sparkles,
   Star,
   Trash2,
+  Users,
   X,
 } from "lucide-react";
 import { StorefrontEditor } from "@/components/admin/storefront-editor";
 import { SecurityAlertsPanel } from "@/components/admin/security-alerts-panel";
 import { OrdersPanel } from "@/components/admin/orders-panel";
 import { EmailDraftsPanel } from "@/components/admin/email-drafts-panel";
+import { CustomersCrmPanel } from "@/components/admin/customers-crm-panel";
 import { TURNSTILE_SITE_KEY, TurnstileWidget, type TurnstileHandle } from "@/components/site/turnstile-widget";
 import type { Category, Product, ProductImage } from "@/types";
 import { formatCurrency } from "@/lib/utils";
 
-type ActiveTab = "dashboard" | "orders" | "emails" | "sarees" | "categories" | "featured" | "storefront" | "security" | "settings";
+type ActiveTab = "dashboard" | "orders" | "customers" | "emails" | "sarees" | "categories" | "featured" | "storefront" | "security" | "settings";
 type SortOption = "newest" | "oldest" | "price-asc" | "price-desc";
 type VisibilityFilter = "all" | "published" | "draft";
 
@@ -970,6 +972,7 @@ export function SimpleAdminDashboard() {
   }> = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { id: "orders", label: "Orders & Tracking", icon: Package },
+    { id: "customers", label: "Customers (CRM)", icon: Users },
     { id: "emails", label: "Email Drafts", icon: Mail },
     { id: "sarees", label: "All Sarees", icon: ShoppingBag, count: products.length },
     { id: "categories", label: "Categories", icon: FolderOpen, count: categories.length },
@@ -1507,6 +1510,8 @@ export function SimpleAdminDashboard() {
 
           {activeTab === "orders" && <OrdersPanel />}
 
+          {activeTab === "customers" && <CustomersCrmPanel />}
+
           {activeTab === "emails" && <EmailDraftsPanel />}
 
           {activeTab === "storefront" && (
@@ -1618,7 +1623,7 @@ export function SimpleAdminDashboard() {
           type="button"
           onClick={() => setMobileMenuOpen(true)}
           className={`flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 text-[10px] font-medium transition ${
-            activeTab === "emails" || activeTab === "categories" || activeTab === "featured" || activeTab === "security" || activeTab === "settings"
+            activeTab === "customers" || activeTab === "emails" || activeTab === "categories" || activeTab === "featured" || activeTab === "security" || activeTab === "settings"
               ? "text-[#9a7230]"
               : "text-[#6b6259]"
           }`}

@@ -28,6 +28,7 @@ import {
   type OrderRefundRecord,
   type OrderTrackingInfo,
 } from "@/lib/order-tracking";
+import { RazorpayPaymentsPanel } from "@/components/admin/razorpay-payments-panel";
 import { formatCurrency } from "@/lib/utils";
 
 interface AdminOrderRecord {
@@ -88,6 +89,7 @@ export function OrdersPanel() {
   const [feedback, setFeedback] = useState("");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [viewMode, setViewMode] = useState<"orders" | "razorpay">("orders");
 
   // Modal state
   const [selected, setSelected] = useState<AdminOrderRecord | null>(null);
@@ -347,6 +349,35 @@ export function OrdersPanel() {
         ))}
       </div>
 
+      <div className="flex flex-wrap gap-2 border-b border-[#e6dfd1] pb-3">
+        <button
+          type="button"
+          onClick={() => setViewMode("orders")}
+          className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+            viewMode === "orders"
+              ? "bg-[#241b16] text-[#f7f4ed]"
+              : "border border-[#e6dfd1] bg-white text-[#5b5248] hover:border-[#9a7230]"
+          }`}
+        >
+          Website Orders ({orders.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewMode("razorpay")}
+          className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+            viewMode === "razorpay"
+              ? "bg-[#241b16] text-[#f7f4ed]"
+              : "border border-[#e6dfd1] bg-white text-[#5b5248] hover:border-[#9a7230]"
+          }`}
+        >
+          Razorpay Payments &amp; Emergency Refunds
+        </button>
+      </div>
+
+      {viewMode === "razorpay" ? (
+        <RazorpayPaymentsPanel onRefunded={() => void loadOrders()} />
+      ) : (
+      <>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a7c6c]" />
@@ -443,6 +474,8 @@ export function OrdersPanel() {
             </div>
           ))}
         </div>
+      )}
+      </>
       )}
 
       {selected && (

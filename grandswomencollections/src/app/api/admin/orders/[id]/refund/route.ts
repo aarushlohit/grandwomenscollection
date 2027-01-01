@@ -5,7 +5,11 @@ import { getAdminSession, requireAdminApi } from "@/lib/server/admin-auth";
 import { recordAuditEvent } from "@/lib/server/audit-log";
 import { getAdminDb } from "@/lib/server/firebase-admin";
 import { normalizeOrderDoc, recordRefundInFirestore } from "@/lib/server/order-service";
-import { isRazorpayConfigured, issueRazorpayRefund } from "@/lib/server/razorpay";
+import {
+  fetchRazorpayOrderPayments,
+  isRazorpayConfigured,
+  issueRazorpayRefund,
+} from "@/lib/server/razorpay";
 import { isSameOrigin, isValidResourceId } from "@/lib/server/security";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +40,14 @@ export async function POST(
     return NextResponse.json({ error: "Invalid order ID." }, { status: 400 });
   }
 
+  const db = getAdminDb();
+  if (!db) {
+    return NextResponse.json({ error: "Database unavailable." }, { status: 503 });
+  }
+
+  const orderRef = db.collection("orders").doc(id);
+  let lockAcquired = false;
+
   try {
     const body = await request.json();
     const parsed = refundSchema.safeParse(body);
@@ -46,17 +58,26 @@ export async function POST(
       );
     }
 
-    const db = getAdminDb();
-    if (!db) {
-      return NextResponse.json({ error: "Database unavailable." }, { status: 503 });
-    }
+    // Acquire a short transactional lock so rapid double-clicks cannot issue two Razorpay refunds.
+    const lockedOrder = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(orderRef);
+      if (!snap.exists) return null;
+      const data = snap.data() as Record<string, unknown>;
+      const nowMs = Date.now();
+      const lockUntil = typeof data.refundLockUntilMs === "number" ? data.refundLockUntilMs : 0;
+      if (lockUntil > nowMs) {
+        throw new Error("REFUND_IN_PROGRESS");
+      }
+      tx.set(orderRef, { refundLockUntilMs: nowMs + 25_000 }, { merge: true });
+      return normalizeOrderDoc(snap.id, data);
+    });
+    lockAcquired = true;
 
-    const snap = await db.collection("orders").doc(id).get();
-    if (!snap.exists) {
+    if (!lockedOrder) {
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
     }
-    const order = normalizeOrderDoc(snap.id, snap.data() as Record<string, unknown>);
-    const remainingPaise = Math.max(0, order.amountPaise - order.refundedAmountPaise);
+
+    const remainingPaise = Math.max(0, lockedOrder.amountPaise - lockedOrder.refundedAmountPaise);
     if (remainingPaise <= 0) {
       return NextResponse.json({ error: "This order has already been fully refunded." }, { status: 400 });
     }
@@ -74,7 +95,17 @@ export async function POST(
       );
     }
 
-    const isRazorpayOrder = Boolean(order.razorpayPaymentId) && !parsed.data.manualOnly;
+    // Auto-discover captured payment from Razorpay even if client closed tab before /verify ran.
+    let targetPaymentId = lockedOrder.razorpayPaymentId;
+    if (!targetPaymentId && lockedOrder.razorpayOrderId && !parsed.data.manualOnly && isRazorpayConfigured()) {
+      const attempts = await fetchRazorpayOrderPayments(lockedOrder.razorpayOrderId);
+      const captured = attempts.find((p) => p.status === "captured" || p.status === "partially_refunded");
+      if (captured) {
+        targetPaymentId = captured.id;
+      }
+    }
+
+    const isRazorpayOrder = Boolean(targetPaymentId) && !parsed.data.manualOnly;
     let razorpayRefundId: string | undefined;
     let refundStatus: "pending" | "processed" | "manual" = "manual";
 
@@ -83,24 +114,28 @@ export async function POST(
         return NextResponse.json(
           {
             error:
-              "Razorpay keys are not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET, or toggle manual refund record.",
+              "Razorpay keys are not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET, or record a manual refund.",
           },
           { status: 503 },
         );
       }
       const rzpRefund = await issueRazorpayRefund({
-        paymentId: order.razorpayPaymentId!,
+        paymentId: targetPaymentId!,
         amountPaise: requestedPaise,
         speed: parsed.data.speed,
-        receipt: `${order.id}-${Date.now()}`.slice(0, 40),
+        receipt: `${lockedOrder.id}-${Date.now()}`.slice(0, 40),
         notes: {
-          orderId: order.id,
+          orderId: lockedOrder.id,
           reason: parsed.data.reason,
           issuedBy: session.email,
         },
       });
       razorpayRefundId = rzpRefund.id;
       refundStatus = rzpRefund.status === "processed" ? "processed" : "pending";
+      // Ensure discovered paymentId is saved on the order doc.
+      if (!lockedOrder.razorpayPaymentId) {
+        await orderRef.set({ razorpayPaymentId: targetPaymentId }, { merge: true });
+      }
     }
 
     const refundRecord = {
@@ -137,8 +172,18 @@ export async function POST(
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (err) {
-    console.error("[admin/orders/refund] Error:", err);
     const message = err instanceof Error ? err.message : "Refund failed.";
+    if (message === "REFUND_IN_PROGRESS") {
+      return NextResponse.json(
+        { error: "A refund is already being processed for this order. Please wait a few seconds." },
+        { status: 409 },
+      );
+    }
+    console.error("[admin/orders/refund] Error:", err);
     return NextResponse.json({ error: message }, { status: 500 });
+  } finally {
+    if (lockAcquired) {
+      await orderRef.set({ refundLockUntilMs: 0 }, { merge: true }).catch(() => {});
+    }
   }
 }
