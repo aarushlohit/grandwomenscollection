@@ -14,7 +14,7 @@ import { formatCurrency } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://grandwomenscollection.vercel.app";
+const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://gwcdesigns.in";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

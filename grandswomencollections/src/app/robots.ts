@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://grandwomenscollection.vercel.app";
+const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://gwcdesigns.in";
 
 export default function robots(): MetadataRoute.Robots {
   return {

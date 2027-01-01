@@ -4,7 +4,7 @@ import { readStorefrontConfig } from "@/lib/server/storefront-store";
 
 export const dynamic = "force-dynamic";
 
-const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://grandwomenscollection.vercel.app";
+const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://gwcdesigns.in";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPaths = [

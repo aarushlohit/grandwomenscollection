@@ -2,7 +2,7 @@
 
 A luxury South Indian silk saree, bridal lehenga, and temple heritage jewellery boutique built on a **free-tier-first stack** — **Next.js 15 (Vercel)**, **Firebase Authentication & Cloud Firestore (Spark)**, **Cloudinary**, and **direct WhatsApp checkout**.
 
-**Live Site:** https://grandwomenscollection.vercel.app
+**Live Site:** https://gwcdesigns.in
 
 ---
 

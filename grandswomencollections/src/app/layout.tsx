@@ -12,7 +12,7 @@ import { SITE_NAME, SITE_TAGLINE } from "@/lib/constants";
 import { serializeJsonLd } from "@/lib/server/security";
 import "./globals.css";
 
-const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://grandwomenscollection.vercel.app";
+const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://gwcdesigns.in";
 
 const serif = Cormorant_Garamond({
   subsets: ["latin"],

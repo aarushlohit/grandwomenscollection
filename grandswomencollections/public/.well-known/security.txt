@@ -1,6 +1,6 @@
 Contact: mailto:security@grandwomenscollections.com
 Expires: 2027-12-31T23:59:59.000Z
 Preferred-Languages: en
-Canonical: https://grandwomenscollection.vercel.app/.well-known/security.txt
-Policy: https://grandwomenscollection.vercel.app/privacy
-Acknowledgments: https://grandwomenscollection.vercel.app/contact
+Canonical: https://gwcdesigns.in/.well-known/security.txt
+Policy: https://gwcdesigns.in/privacy
+Acknowledgments: https://gwcdesigns.in/contact
