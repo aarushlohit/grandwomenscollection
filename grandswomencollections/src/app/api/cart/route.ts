@@ -48,7 +48,25 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
 
+  const rateKey = `cart_get:${hashIdentifier(customer.uid)}`;
+  const limit = await checkRateLimit([rateKey], 90);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many bag requests. Please wait a moment." },
+      { status: 429 },
+    );
+  }
+
+  const scope = new URL(request.url).searchParams.get("scope") === "bag" ? "bag" : "full";
   try {
+    if (scope === "bag") {
+      const items = await readCustomerCart(customer.uid);
+      return NextResponse.json(
+        { items },
+        { headers: { "Cache-Control": "no-store, max-age=0" } },
+      );
+    }
+
     const [items, history, orders, profile] = await Promise.all([
       readCustomerCart(customer.uid),
       readCustomerCartHistory(customer.uid),
@@ -96,7 +114,10 @@ export async function POST(request: Request) {
         ensureUserProfile(customer),
       ]);
       const merged = mergeCartItems(previousItems, incomingItems);
-      await saveCustomerCart(customer.uid, merged.items);
+      // Skip Firestore write when signed-in user had zero guest items or events.
+      if (incomingItems.length > 0) {
+        await saveCustomerCart(customer.uid, merged.items);
+      }
 
       // Record guest activity items and/or merge snapshot in user's cart history.
       if (parsed.data.events.length > 0) {
@@ -158,24 +179,28 @@ export async function POST(request: Request) {
 
     if (parsed.data.mode === "clear") {
       const previousItems = await readCustomerCart(customer.uid);
-      await saveCustomerCart(customer.uid, []);
       if (previousItems.length > 0) {
+        await saveCustomerCart(customer.uid, []);
         const snapshots = await enrichCartSnapshots(previousItems);
-        await appendCartHistory(customer.uid, {
+        const appendedHistory = await appendCartHistory(customer.uid, {
           action: "cleared",
           items: snapshots,
           note: "Bag cleared",
         });
+        return NextResponse.json(
+          { items: [], ...(appendedHistory ? { appendedHistory } : {}) },
+          { headers: { "Cache-Control": "no-store, max-age=0" } },
+        );
       }
-      const history = await readCustomerCartHistory(customer.uid);
       return NextResponse.json(
-        { items: [], history },
+        { items: [] },
         { headers: { "Cache-Control": "no-store, max-age=0" } },
       );
     }
 
-    // mode === "replace"
+    // mode === "replace" — return newly created history entry instead of re-reading 40 docs.
     const saved = await saveCustomerCart(customer.uid, incomingItems);
+    let appendedHistory = null;
     if (parsed.data.event) {
       const ev = parsed.data.event;
       const snapshot = await enrichCartSnapshots([
@@ -186,14 +211,13 @@ export async function POST(request: Request) {
           color: ev.color as ProductColor,
         },
       ]);
-      await appendCartHistory(customer.uid, {
+      appendedHistory = await appendCartHistory(customer.uid, {
         action: ev.action,
         items: snapshot,
       });
     }
-    const history = await readCustomerCartHistory(customer.uid);
     return NextResponse.json(
-      { items: saved, history },
+      { items: saved, ...(appendedHistory ? { appendedHistory } : {}) },
       { headers: { "Cache-Control": "no-store, max-age=0" } },
     );
   } catch (err) {

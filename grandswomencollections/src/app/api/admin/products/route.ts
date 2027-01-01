@@ -98,12 +98,22 @@ export async function POST(request: Request) {
         }
       }
       featured = String(formData.get("featured") ?? "false") === "true";
-      status = String(formData.get("status") ?? "published") === "draft" ? "draft" : "published";
+      const rawStatus = String(formData.get("status") ?? "published");
+      if (rawStatus !== "draft" && rawStatus !== "published") {
+        return NextResponse.json({ error: "Invalid visibility status." }, { status: 400 });
+      }
+      status = rawStatus;
 
       const imageFiles = formData
         .getAll("images")
         .concat(formData.getAll("image"))
         .filter((entry): entry is File => entry instanceof File && entry.size > 0);
+      if (imageFiles.length > 12) {
+        return NextResponse.json(
+          { error: "You can upload up to 12 images at a time." },
+          { status: 400 },
+        );
+      }
       for (const file of imageFiles) {
         const url = await uploadImageToCloudinary(file);
         images.push({ url, alt: rawName });

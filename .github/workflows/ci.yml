@@ -12,6 +12,10 @@ concurrency:
 permissions:
   contents: read
 
+defaults:
+  run:
+    working-directory: grandswomencollections
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -26,8 +30,9 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: |
-            package-lock.json
-            functions/package-lock.json
+            grandswomencollections/package-lock.json
+            grandswomencollections/functions/package-lock.json
+            grandswomencollections/honeypot/package-lock.json
 
       - name: Configure Java for Firebase emulators
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
@@ -75,7 +80,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: cyclonedx-sbom
-          path: sbom/
+          path: grandswomencollections/sbom/
           retention-days: 90
 
   deploy:
@@ -95,6 +100,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            grandswomencollections/package-lock.json
+            grandswomencollections/functions/package-lock.json
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed

@@ -54,9 +54,18 @@ export async function POST(request: Request) {
       );
     }
 
+    const refKey = `track_ref:${hashIdentifier(parsed.data.orderRef)}`;
+    const refLimit = await checkRateLimit([refKey], 10);
+    if (!refLimit.allowed) {
+      return NextResponse.json(
+        { error: "Too many attempts for this order reference. Please wait a few minutes." },
+        { status: 429 },
+      );
+    }
+
     const result = await lookupPublicOrderTracking(parsed.data.orderRef, parsed.data.contact);
     if (!result) {
-      await recordRateLimitFailure([ipKey], 20);
+      await recordRateLimitFailure([ipKey, refKey], 10);
       return NextResponse.json(
         { error: "No matching order found for that reference and contact detail." },
         { status: 404 },

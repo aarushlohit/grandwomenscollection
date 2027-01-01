@@ -326,7 +326,13 @@ export const verifyLatestBackup = onSchedule(
     const reference = db.collection("backupJobs").doc("latest");
     const snapshot = await reference.get();
     const operationName = snapshot.get("operationName") as string | undefined;
-    if (!operationName || !["started", "running"].includes(snapshot.get("status"))) return;
+    if (
+      !operationName ||
+      !/^projects\/[a-z0-9-]+\/databases\/\(default\)\/operations\/[A-Za-z0-9_-]+$/.test(operationName) ||
+      !["started", "running"].includes(snapshot.get("status"))
+    ) {
+      return;
+    }
     try {
       const googleAuth = new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/datastore"] });
       const client = await googleAuth.getClient();

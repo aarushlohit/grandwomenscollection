@@ -11,6 +11,8 @@ export interface CatalogData {
 
 const PRODUCTS_COLLECTION = "products";
 const CATEGORIES_COLLECTION = "categories";
+const SETTINGS_COLLECTION = "settings";
+const CATALOG_SNAPSHOT_DOC = "catalogSnapshot";
 
 export function clearCatalogCache(): void {
   try {
@@ -103,6 +105,33 @@ function normalizeCategory(id: string, data: Record<string, unknown>): Category 
   };
 }
 
+async function rebuildCatalogSnapshot(db: FirebaseFirestore.Firestore): Promise<CatalogData> {
+  const [prodSnap, catSnap] = await Promise.all([
+    db.collection(PRODUCTS_COLLECTION).get(),
+    db.collection(CATEGORIES_COLLECTION).get(),
+  ]);
+
+  const products = prodSnap.docs
+    .map((doc) => normalizeProduct(doc.id, doc.data() as Record<string, unknown>))
+    .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+
+  const categories = catSnap.docs
+    .map((doc) => normalizeCategory(doc.id, doc.data() as Record<string, unknown>))
+    .sort((a, b) => a.title.localeCompare(b.title));
+
+  await db
+    .collection(SETTINGS_COLLECTION)
+    .doc(CATALOG_SNAPSHOT_DOC)
+    .set({
+      products,
+      categories,
+      public: false, // Server-only rollup document (never exposed to client SDK rules).
+      updatedAt: new Date().toISOString(),
+    });
+
+  return { products, categories };
+}
+
 async function fetchCatalogFromFirestore(): Promise<CatalogData> {
   const db = getAdminDb();
   if (!db) {
@@ -110,20 +139,18 @@ async function fetchCatalogFromFirestore(): Promise<CatalogData> {
   }
 
   try {
-    const [prodSnap, catSnap] = await Promise.all([
-      db.collection(PRODUCTS_COLLECTION).get(),
-      db.collection(CATEGORIES_COLLECTION).get(),
-    ]);
-
-    const products = prodSnap.docs
-      .map((doc) => normalizeProduct(doc.id, doc.data() as Record<string, unknown>))
-      .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
-
-    const categories = catSnap.docs
-      .map((doc) => normalizeCategory(doc.id, doc.data() as Record<string, unknown>))
-      .sort((a, b) => a.title.localeCompare(b.title));
-
-    return { products, categories };
+    // Fast path: 1 Firestore read instead of scanning N products + M categories.
+    const snap = await db.collection(SETTINGS_COLLECTION).doc(CATALOG_SNAPSHOT_DOC).get();
+    if (snap.exists) {
+      const data = snap.data() as Partial<CatalogData>;
+      if (Array.isArray(data.products) && Array.isArray(data.categories)) {
+        return {
+          products: data.products,
+          categories: data.categories,
+        };
+      }
+    }
+    return await rebuildCatalogSnapshot(db);
   } catch (err) {
     console.error("[catalog-store] Firestore read failed:", err);
     return { products: [], categories: [] };
@@ -195,12 +222,14 @@ export async function saveProduct(product: Product): Promise<void> {
     payload.compareAtPricePaise = FieldValue.delete();
   }
   await db.collection(PRODUCTS_COLLECTION).doc(product.id).set(payload, { merge: true });
+  await rebuildCatalogSnapshot(db).catch(() => {});
   clearCatalogCache();
 }
 
 export async function deleteProduct(productId: string): Promise<void> {
   const db = requireAdminDb();
   await db.collection(PRODUCTS_COLLECTION).doc(productId).delete();
+  await rebuildCatalogSnapshot(db).catch(() => {});
   clearCatalogCache();
 }
 
@@ -214,11 +243,13 @@ export async function saveCategory(category: Category): Promise<void> {
     },
     { merge: true },
   );
+  await rebuildCatalogSnapshot(db).catch(() => {});
   clearCatalogCache();
 }
 
 export async function deleteCategory(categoryId: string): Promise<void> {
   const db = requireAdminDb();
   await db.collection(CATEGORIES_COLLECTION).doc(categoryId).delete();
+  await rebuildCatalogSnapshot(db).catch(() => {});
   clearCatalogCache();
 }

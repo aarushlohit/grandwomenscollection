@@ -60,6 +60,7 @@ function signCloudinaryParams(params: Record<string, string | number>, apiSecret
 export function extractCloudinaryPublicId(imageUrl: string | undefined): string | null {
   if (!imageUrl) return null;
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  const folder = (process.env.CLOUDINARY_UPLOAD_FOLDER?.trim() || "grand-womens/products").replace(/^\/+|\/+$/g, "");
   if (!cloudName) return null;
   try {
     const parsed = new URL(imageUrl);
@@ -71,8 +72,19 @@ export function extractCloudinaryPublicId(imageUrl: string | undefined): string 
     rest = rest.replace(/^v\d+\//, "");
     // Strip file extension
     const dotIndex = rest.lastIndexOf(".");
-    const publicId = dotIndex > 0 ? rest.slice(0, dotIndex) : rest;
-    return publicId ? decodeURIComponent(publicId) : null;
+    const rawId = dotIndex > 0 ? rest.slice(0, dotIndex) : rest;
+    if (!rawId) return null;
+    const publicId = decodeURIComponent(rawId);
+    // Reject traversal, control chars, or IDs outside the managed upload folder.
+    if (
+      publicId.includes("..") ||
+      publicId.includes("\\") ||
+      /[\u0000-\u001f\u007f]/.test(publicId) ||
+      !publicId.startsWith(`${folder}/`)
+    ) {
+      return null;
+    }
+    return publicId;
   } catch {
     return null;
   }

@@ -71,11 +71,11 @@ export async function POST(
       tx.set(orderRef, { refundLockUntilMs: nowMs + 25_000 }, { merge: true });
       return normalizeOrderDoc(snap.id, data);
     });
-    lockAcquired = true;
 
     if (!lockedOrder) {
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
     }
+    lockAcquired = true;
 
     const remainingPaise = Math.max(0, lockedOrder.amountPaise - lockedOrder.refundedAmountPaise);
     if (remainingPaise <= 0) {
@@ -109,6 +109,20 @@ export async function POST(
     let razorpayRefundId: string | undefined;
     let refundStatus: "pending" | "processed" | "manual" = "manual";
 
+    if (
+      !isRazorpayOrder &&
+      lockedOrder.paymentStatus !== "paid" &&
+      lockedOrder.paymentStatus !== "partially_refunded"
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "This order is not marked paid yet and has no captured Razorpay payment. Mark it paid only after verifying receipt before recording a refund.",
+        },
+        { status: 400 },
+      );
+    }
+
     if (isRazorpayOrder) {
       if (!isRazorpayConfigured()) {
         return NextResponse.json(
@@ -123,7 +137,8 @@ export async function POST(
         paymentId: targetPaymentId!,
         amountPaise: requestedPaise,
         speed: parsed.data.speed,
-        receipt: `${lockedOrder.id}-${Date.now()}`.slice(0, 40),
+        // Deterministic receipt prevents duplicate refunds if Firestore fails after Razorpay succeeds.
+        receipt: `${lockedOrder.id}-r${lockedOrder.refunds.length}-${requestedPaise}`.slice(0, 40),
         notes: {
           orderId: lockedOrder.id,
           reason: parsed.data.reason,
@@ -180,7 +195,10 @@ export async function POST(
       );
     }
     console.error("[admin/orders/refund] Error:", err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json(
+      { error: "Unable to process refund right now. Please check Razorpay Dashboard before retrying." },
+      { status: 500 },
+    );
   } finally {
     if (lockAcquired) {
       await orderRef.set({ refundLockUntilMs: 0 }, { merge: true }).catch(() => {});

@@ -11,7 +11,12 @@ export const dynamic = "force-dynamic";
 const crmSchema = z.object({
   tags: z.array(z.string().trim().min(1).max(24)).max(10).optional().default([]),
   notes: z.string().trim().max(2000).optional().default(""),
-  followUpAt: z.string().trim().max(40).optional().default(""),
+  followUpAt: z
+    .string()
+    .trim()
+    .refine((v) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v), "Use YYYY-MM-DD date format")
+    .optional()
+    .default(""),
 });
 
 export async function PATCH(

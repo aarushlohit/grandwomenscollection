@@ -236,18 +236,29 @@ export async function appendCartHistory(
     orderId?: string | null;
     totalInr?: number;
   },
-): Promise<void> {
+): Promise<CartHistoryEntry | null> {
   const db = getAdminDb();
-  if (!db) return;
-  if (entry.items.length === 0 && entry.action !== "cleared") return;
-  await db.collection("users").doc(uid).collection("cartHistory").add({
+  if (!db) return null;
+  if (entry.items.length === 0 && entry.action !== "cleared") return null;
+  const trimmedItems = entry.items.slice(0, MAX_CART_ITEMS);
+  const note = entry.note?.slice(0, 240);
+  const ref = await db.collection("users").doc(uid).collection("cartHistory").add({
     action: entry.action,
-    items: entry.items.slice(0, MAX_CART_ITEMS),
-    ...(entry.note ? { note: entry.note.slice(0, 240) } : {}),
+    items: trimmedItems,
+    ...(note ? { note } : {}),
     ...(entry.orderId ? { orderId: entry.orderId } : {}),
     ...(typeof entry.totalInr === "number" ? { totalInr: entry.totalInr } : {}),
     createdAt: FieldValue.serverTimestamp(),
   });
+  return {
+    id: ref.id,
+    action: entry.action,
+    items: trimmedItems,
+    ...(note ? { note } : {}),
+    ...(entry.orderId ? { orderId: entry.orderId } : {}),
+    ...(typeof entry.totalInr === "number" ? { totalInr: entry.totalInr } : {}),
+    createdAt: new Date().toISOString(),
+  };
 }
 
 export async function readCustomerCartHistory(uid: string): Promise<CartHistoryEntry[]> {

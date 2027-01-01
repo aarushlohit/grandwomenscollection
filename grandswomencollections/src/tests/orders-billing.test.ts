@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { PDFDocument } from "pdf-lib";
 import { describe, expect, it, afterEach } from "vitest";
 import {
   calculateGstBreakdown,
@@ -138,5 +139,42 @@ describe("orders, invoicing, tracking, and razorpay helpers", () => {
     });
     expect(pdf.byteLength).toBeGreaterThan(800);
     expect(Buffer.from(pdf.slice(0, 5)).toString("ascii")).toBe("%PDF-");
+  });
+
+  it("paginates invoice PDFs cleanly across multiple pages for 25 items", async () => {
+    const items = Array.from({ length: 25 }, (_, i) => ({
+      title: `Handloom Silk Saree #${i + 1}`,
+      quantity: 1,
+      size: "Free Size",
+      color: i % 2 === 0 ? "Gold" : "Maroon",
+      pricePaise: 500000,
+      lineTotalPaise: 500000,
+    }));
+    const pdf = await generateInvoicePdf({
+      id: "ord_multipage",
+      invoiceNumber: "GWC/2026-27/0099",
+      channel: "razorpay",
+      status: "confirmed",
+      paymentStatus: "paid",
+      razorpayPaymentId: "pay_multi",
+      amountPaise: 25 * 500000,
+      subtotalPaise: 25 * 500000,
+      shippingPaise: 0,
+      refundedAmountPaise: 0,
+      customerEmail: "multi@example.com",
+      shippingAddress: {
+        name: "Meenakshi Sundaram",
+        phone: "+91 9876543210",
+        line1: "45 Mission Street",
+        city: "Pondicherry",
+        state: "Puducherry",
+        postalCode: "605001",
+      },
+      items,
+      createdAt: "2027-01-02T00:00:00Z",
+    });
+    const doc = await PDFDocument.load(pdf);
+    expect(doc.getPageCount()).toBeGreaterThanOrEqual(2);
+    expect(pdf.byteLength).toBeGreaterThan(1500);
   });
 });

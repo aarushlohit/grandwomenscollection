@@ -1,17 +1,17 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: /
+    directory: /grandswomencollections
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
   - package-ecosystem: npm
-    directory: /functions
+    directory: /grandswomencollections/functions
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
   - package-ecosystem: npm
-    directory: /honeypot
+    directory: /grandswomencollections/honeypot
     schedule:
       interval: weekly
     open-pull-requests-limit: 5

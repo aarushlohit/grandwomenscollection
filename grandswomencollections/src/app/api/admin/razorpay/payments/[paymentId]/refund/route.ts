@@ -41,11 +41,28 @@ export async function POST(
     return NextResponse.json({ error: "Razorpay keys are not configured." }, { status: 503 });
   }
 
+  const db = getAdminDb();
+  const lockRef = db ? db.collection("refundLocks").doc(paymentId) : null;
+  let lockAcquired = false;
+
   try {
     const body = await request.json();
     const parsed = schema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: "Provide a valid amount and reason (min 3 characters)." }, { status: 400 });
+    }
+
+    if (db && lockRef) {
+      await db.runTransaction(async (tx) => {
+        const snap = await tx.get(lockRef);
+        const nowMs = Date.now();
+        const lockUntil = snap.exists && typeof snap.data()?.untilMs === "number" ? (snap.data()?.untilMs as number) : 0;
+        if (lockUntil > nowMs) {
+          throw new Error("REFUND_IN_PROGRESS");
+        }
+        tx.set(lockRef, { untilMs: nowMs + 25_000, by: session.email });
+      });
+      lockAcquired = true;
     }
 
     const payment = await fetchRazorpayPayment(paymentId);
@@ -85,7 +102,6 @@ export async function POST(
     });
 
     // If a matching order doc exists in Firestore, sync the refund cleanly onto it.
-    const db = getAdminDb();
     let syncedOrderId: string | null = null;
     if (db) {
       const snap = await db
@@ -135,10 +151,18 @@ export async function POST(
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (err) {
+    const message = err instanceof Error ? err.message : "Direct Razorpay refund failed.";
+    if (message === "REFUND_IN_PROGRESS") {
+      return NextResponse.json(
+        { error: "A refund for this payment is already in progress. Please wait a few seconds." },
+        { status: 409 },
+      );
+    }
     console.error("[admin/razorpay/refund] Error:", err);
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Direct Razorpay refund failed." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: message }, { status: 500 });
+  } finally {
+    if (lockAcquired && lockRef) {
+      await lockRef.set({ untilMs: 0 }, { merge: true }).catch(() => {});
+    }
   }
 }

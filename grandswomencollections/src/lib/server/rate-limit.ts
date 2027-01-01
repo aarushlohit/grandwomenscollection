@@ -5,6 +5,7 @@ interface RateLimitEntry {
   count: number;
   windowStart: number;
   lockoutUntil: number;
+  fetchedAt?: number;
 }
 
 const DEFAULT_MAX_ATTEMPTS = 8;
@@ -12,6 +13,7 @@ const DEFAULT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 const BASE_LOCKOUT_MS = 60 * 1000; // 1 minute exponential backoff base
 const MAX_LOCKOUT_MS = 60 * 60 * 1000; // 1 hour cap
 const MAX_MEMORY_ENTRIES = 5_000;
+const MEMORY_TTL_MS = 5_000; // Re-sync with Firestore every 5s across serverless instances
 const RATE_LIMIT_COLLECTION = "rateLimits";
 
 const memoryStore = new Map<string, RateLimitEntry>();
@@ -54,15 +56,17 @@ export function hashIdentifier(value: string): string {
   return crypto.createHash("sha256").update(value.trim().toLowerCase()).digest("hex").slice(0, 24);
 }
 
-async function readEntries(keys: string[]): Promise<Map<string, RateLimitEntry>> {
+async function readEntries(keys: string[], forceRemote = false): Promise<Map<string, RateLimitEntry>> {
   const result = new Map<string, RateLimitEntry>();
   const missingKeys: string[] = [];
+  const now = Date.now();
 
   for (const key of keys) {
     const mem = memoryStore.get(key);
-    if (mem) {
+    if (!forceRemote && mem && (mem.lockoutUntil > now || now - (mem.fetchedAt ?? 0) < MEMORY_TTL_MS)) {
       result.set(key, mem);
     } else {
+      if (mem) result.set(key, mem);
       missingKeys.push(key);
     }
   }
@@ -76,20 +80,28 @@ async function readEntries(keys: string[]): Promise<Map<string, RateLimitEntry>>
     const refs = missingKeys.map((key) => db.collection(RATE_LIMIT_COLLECTION).doc(toDocId(key)));
     const snaps = await db.getAll(...refs);
     snaps.forEach((snap, idx) => {
-      if (!snap.exists) return;
+      const key = missingKeys[idx];
+      if (!snap.exists) {
+        if (forceRemote) {
+          memoryStore.delete(key);
+          result.delete(key);
+        }
+        return;
+      }
       const data = snap.data() as Partial<RateLimitEntry>;
       if (
         typeof data.count === "number" &&
         typeof data.windowStart === "number" &&
         typeof data.lockoutUntil === "number"
       ) {
-        const entry = {
+        const entry: RateLimitEntry = {
           count: data.count,
           windowStart: data.windowStart,
           lockoutUntil: data.lockoutUntil,
+          fetchedAt: now,
         };
-        result.set(missingKeys[idx], entry);
-        memoryStore.set(missingKeys[idx], entry);
+        result.set(key, entry);
+        memoryStore.set(key, entry);
       }
     });
   } catch {
@@ -133,15 +145,54 @@ export async function recordRateLimitFailure(keys: string[], maxOverride?: numbe
   const windowMs = getWindowMs();
   const maxAttempts = maxOverride ?? getMaxAttempts();
   pruneMemory(now, windowMs);
-  const entries = await readEntries(keys);
   const db = getAdminDb();
 
-  const updated = new Map<string, RateLimitEntry>();
+  if (db && keys.length > 0) {
+    try {
+      await db.runTransaction(async (tx) => {
+        const refs = keys.map((key) => db.collection(RATE_LIMIT_COLLECTION).doc(toDocId(key)));
+        const snaps = await Promise.all(refs.map((ref) => tx.get(ref)));
+        snaps.forEach((snap, idx) => {
+          const key = keys[idx];
+          const existing = snap.exists ? (snap.data() as Partial<RateLimitEntry>) : undefined;
+          let next: RateLimitEntry;
+          if (
+            !existing ||
+            typeof existing.count !== "number" ||
+            typeof existing.windowStart !== "number" ||
+            now - existing.windowStart > windowMs
+          ) {
+            next = { count: 1, windowStart: now, lockoutUntil: 0, fetchedAt: now };
+          } else {
+            const nextCount = existing.count + 1;
+            let lockoutUntil = typeof existing.lockoutUntil === "number" ? existing.lockoutUntil : 0;
+            if (nextCount >= maxAttempts) {
+              const overflow = nextCount - maxAttempts;
+              const lockoutMs = Math.min(MAX_LOCKOUT_MS, BASE_LOCKOUT_MS * 2 ** overflow);
+              lockoutUntil = now + lockoutMs;
+            }
+            next = { count: nextCount, windowStart: existing.windowStart, lockoutUntil, fetchedAt: now };
+          }
+          memoryStore.set(key, next);
+          tx.set(refs[idx], {
+            count: next.count,
+            windowStart: next.windowStart,
+            lockoutUntil: next.lockoutUntil,
+          });
+        });
+      });
+      return;
+    } catch {
+      // Fall through to in-memory update.
+    }
+  }
+
+  const entries = await readEntries(keys);
   for (const key of keys) {
     const existing = entries.get(key);
     let next: RateLimitEntry;
     if (!existing || now - existing.windowStart > windowMs) {
-      next = { count: 1, windowStart: now, lockoutUntil: 0 };
+      next = { count: 1, windowStart: now, lockoutUntil: 0, fetchedAt: now };
     } else {
       const nextCount = existing.count + 1;
       let lockoutUntil = existing.lockoutUntil;
@@ -150,21 +201,9 @@ export async function recordRateLimitFailure(keys: string[], maxOverride?: numbe
         const lockoutMs = Math.min(MAX_LOCKOUT_MS, BASE_LOCKOUT_MS * 2 ** overflow);
         lockoutUntil = now + lockoutMs;
       }
-      next = { count: nextCount, windowStart: existing.windowStart, lockoutUntil };
+      next = { count: nextCount, windowStart: existing.windowStart, lockoutUntil, fetchedAt: now };
     }
     memoryStore.set(key, next);
-    updated.set(key, next);
-  }
-
-  if (!db) return;
-  try {
-    const batch = db.batch();
-    updated.forEach((entry, key) => {
-      batch.set(db.collection(RATE_LIMIT_COLLECTION).doc(toDocId(key)), entry);
-    });
-    await batch.commit();
-  } catch {
-    // In-memory fallback already updated.
   }
 }
 

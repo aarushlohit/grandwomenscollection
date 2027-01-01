@@ -18,12 +18,17 @@ function applySecurityHeaders(response: NextResponse, pathname: string): NextRes
 }
 
 function getClientIp(request: NextRequest): string {
+  // Prefer Cloudflare's edge-overwritten header before proxy-forwarded chains.
+  const cfIp = request.headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) return cfIp;
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
     const first = forwarded.split(",")[0]?.trim();
     if (first) return first;
   }
-  return request.headers.get("x-real-ip")?.trim() || "";
+  return "";
 }
 
 function isIpAllowed(request: NextRequest): boolean {
@@ -61,7 +66,7 @@ function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
 async function hasValidAdminSession(token: string | undefined): Promise<boolean> {
   if (!token) return false;
   const secret = process.env.ADMIN_SESSION_SECRET;
-  if (!secret || secret.length < 16) return false;
+  if (!secret || secret.length < 32) return false;
 
   const expectedVersion = process.env.ADMIN_SESSION_KEY_VERSION?.trim() || "1";
   const parts = token.split(".");

@@ -1,5 +1,17 @@
 import { FieldValue } from "firebase-admin/firestore";
+import { after } from "next/server";
 import { getAdminDb } from "@/lib/server/firebase-admin";
+
+function runPostResponse(task: () => Promise<unknown>): void {
+  try {
+    after(async () => {
+      await task();
+    });
+  } catch {
+    // Fallback outside Next.js request lifecycle (e.g., unit tests).
+    void task();
+  }
+}
 import { appendCartHistory, saveCustomerCart, type CartHistoryItemSnapshot } from "@/lib/server/cart-store";
 import {
   buildOrderEmailHtml,
@@ -279,9 +291,9 @@ export async function finalizePaidOrder(params: {
         : Promise.resolve([]),
     ]);
 
-    // Non-blocking invoice email via Resend Free Tier (if configured).
+    // Run post-response via Next.js `after()` so Vercel doesn't freeze before email/draft writes complete.
     if (txResult.order.customerEmail) {
-      void sendInvoiceEmailSafe(txResult.order);
+      runPostResponse(() => sendInvoiceEmailSafe(txResult.order));
     }
   }
 
@@ -473,16 +485,18 @@ export async function updateOrderTrackingAdmin(params: {
       summaryLine: summaryParts.join(" "),
       siteUrl,
     };
-    void sendTransactionalEmailWithFallback({
-      orderId: updated.id,
-      invoiceNumber: updated.invoiceNumber,
-      kind: "tracking",
-      to: updated.customerEmail,
-      subject: `Order Update: ${getOrderStatusLabel(updated.status)} — ${updated.invoiceNumber || updated.id}`,
-      html: buildOrderEmailHtml(emailInput),
-      text: buildOrderEmailText(emailInput),
-      idempotencyKey: `tracking-${updated.id}-${updated.status}-${updated.tracking.trackingNumber || "none"}`,
-    });
+    runPostResponse(() =>
+      sendTransactionalEmailWithFallback({
+        orderId: updated.id,
+        invoiceNumber: updated.invoiceNumber,
+        kind: "tracking",
+        to: updated.customerEmail,
+        subject: `Order Update: ${getOrderStatusLabel(updated.status)} — ${updated.invoiceNumber || updated.id}`,
+        html: buildOrderEmailHtml(emailInput),
+        text: buildOrderEmailText(emailInput),
+        idempotencyKey: `tracking-${updated.id}-${updated.status}-${updated.tracking.trackingNumber || "none"}`,
+      }),
+    );
   }
 
   return updated;
@@ -567,16 +581,18 @@ export async function recordRefundInFirestore(params: {
       summaryLine: `A refund of ${formatCurrency(Math.round(params.refund.amountPaise / 100))} has been recorded for your order (${params.refund.reason}). Bank/UPI settlements typically reflect within 5–7 business days.`,
       siteUrl,
     };
-    void sendTransactionalEmailWithFallback({
-      orderId: updated.id,
-      invoiceNumber: updated.invoiceNumber,
-      kind: "refund",
-      to: updated.customerEmail,
-      subject: `Refund Update — ${updated.invoiceNumber || updated.id} | Grand Women's Collections`,
-      html: buildOrderEmailHtml(emailInput),
-      text: buildOrderEmailText(emailInput),
-      idempotencyKey: `refund-${updated.id}-${params.refund.id}`,
-    });
+    runPostResponse(() =>
+      sendTransactionalEmailWithFallback({
+        orderId: updated.id,
+        invoiceNumber: updated.invoiceNumber,
+        kind: "refund",
+        to: updated.customerEmail,
+        subject: `Refund Update — ${updated.invoiceNumber || updated.id} | Grand Women's Collections`,
+        html: buildOrderEmailHtml(emailInput),
+        text: buildOrderEmailText(emailInput),
+        idempotencyKey: `refund-${updated.id}-${params.refund.id}`,
+      }),
+    );
   }
 
   return updated;

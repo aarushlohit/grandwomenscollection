@@ -18,6 +18,7 @@ interface RazorpayWebhookBody {
         id?: string;
         order_id?: string;
         amount?: number;
+        currency?: string;
         error_description?: string;
       };
     };
@@ -59,12 +60,29 @@ export async function POST(request: Request) {
   const event = payload.event ?? "";
   try {
     if (event === "payment.captured" || event === "order.paid") {
-      const rzpOrderId =
-        payload.payload?.payment?.entity?.order_id ?? payload.payload?.order?.entity?.id;
-      const rzpPaymentId = payload.payload?.payment?.entity?.id;
+      const paymentEntity = payload.payload?.payment?.entity;
+      const rzpOrderId = paymentEntity?.order_id ?? payload.payload?.order?.entity?.id;
+      const rzpPaymentId = paymentEntity?.id;
       if (rzpOrderId && rzpPaymentId) {
         const order = await findOrderByRazorpayOrderId(rzpOrderId);
         if (order) {
+          // Verify captured amount and currency match the authoritative server-computed order total.
+          const capturedAmount = paymentEntity?.amount;
+          const capturedCurrency = paymentEntity?.currency;
+          if (
+            typeof capturedAmount === "number" &&
+            capturedAmount !== order.amountPaise
+          ) {
+            console.error("[razorpay/webhook] Amount mismatch", {
+              orderId: order.id,
+              expected: order.amountPaise,
+              got: capturedAmount,
+            });
+            return NextResponse.json({ error: "Payment amount mismatch." }, { status: 400 });
+          }
+          if (capturedCurrency && capturedCurrency.toUpperCase() !== "INR") {
+            return NextResponse.json({ error: "Unexpected payment currency." }, { status: 400 });
+          }
           await finalizePaidOrder({
             orderId: order.id,
             razorpayOrderId: rzpOrderId,
@@ -91,7 +109,15 @@ export async function POST(request: Request) {
     } else if (event === "refund.processed" || event === "refund.created" || event === "refund.failed") {
       const refundEntity = payload.payload?.refund?.entity;
       const db = getAdminDb();
-      if (db && refundEntity?.id && refundEntity?.payment_id && typeof refundEntity.amount === "number") {
+      if (
+        db &&
+        refundEntity?.id &&
+        /^rfnd_[a-zA-Z0-9]{4,40}$/.test(refundEntity.id) &&
+        refundEntity?.payment_id &&
+        typeof refundEntity.amount === "number" &&
+        Number.isFinite(refundEntity.amount) &&
+        refundEntity.amount > 0
+      ) {
         const snap = await db
           .collection("orders")
           .where("razorpayPaymentId", "==", refundEntity.payment_id)
@@ -105,13 +131,50 @@ export async function POST(request: Request) {
               : event === "refund.processed"
                 ? "processed"
                 : "pending";
-          if (mappedStatus !== "failed") {
+          if (mappedStatus === "failed") {
+            // Recompute refundedAmountPaise excluding the failed refund so order state stays accurate.
+            await db.runTransaction(async (tx) => {
+              const fresh = await tx.get(orderDoc.ref);
+              if (!fresh.exists) return;
+              const d = fresh.data() as Record<string, unknown>;
+              const list = Array.isArray(d.refunds) ? (d.refunds as Array<Record<string, unknown>>) : [];
+              const nextRefunds = list.map((r) =>
+                r.razorpayRefundId === refundEntity.id ? { ...r, status: "failed" } : r,
+              );
+              const validRefunded = nextRefunds.reduce(
+                (sum, r) => sum + (r.status !== "failed" && typeof r.amountPaise === "number" ? r.amountPaise : 0),
+                0,
+              );
+              const totalPaise = typeof d.amountPaise === "number" ? d.amountPaise : 0;
+              const nextPaymentStatus =
+                validRefunded <= 0
+                  ? "paid"
+                  : totalPaise > 0 && validRefunded >= totalPaise
+                    ? "refunded"
+                    : "partially_refunded";
+              const nextStatus =
+                d.status === "refunded" && nextPaymentStatus !== "refunded"
+                  ? "confirmed"
+                  : d.status;
+              tx.set(
+                orderDoc.ref,
+                {
+                  status: nextStatus,
+                  refunds: nextRefunds,
+                  refundedAmountPaise: validRefunded,
+                  paymentStatus: nextPaymentStatus,
+                  updatedAt: FieldValue.serverTimestamp(),
+                },
+                { merge: true },
+              );
+            });
+          } else {
             await recordRefundInFirestore({
               orderId: orderDoc.id,
               refund: {
                 id: refundEntity.id,
                 razorpayRefundId: refundEntity.id,
-                amountPaise: refundEntity.amount,
+                amountPaise: Math.round(refundEntity.amount),
                 reason: refundEntity.notes?.reason || "Refund via Razorpay",
                 status: mappedStatus,
                 createdAt: new Date().toISOString(),

@@ -23,7 +23,7 @@ export async function GET() {
   const session = await getAdminSession();
   if (!session) {
     const res = NextResponse.json(
-      { authenticated: false, mfaRequired: isMfaRequired() },
+      { authenticated: false },
       { headers: { "Cache-Control": "no-store" } },
     );
     clearAdminSessionCookie(res);
@@ -44,12 +44,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) {
-    await recordAuditEvent({
-      request,
-      action: "admin.auth.csrf_blocked",
-      resource: "/api/admin/auth",
-      outcome: "denied",
-    });
+    // Log to stdout only (avoid unauthenticated Firestore write exhaustion DoS).
+    console.warn(JSON.stringify({ event: "admin.auth.csrf_blocked", path: "/api/admin/auth" }));
     return NextResponse.json(
       { error: "Forbidden cross-origin request." },
       { status: 403, headers: { "Cache-Control": "no-store" } },
@@ -131,7 +127,6 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error: result.error,
-        ...(result.mfaRequired ? { mfaRequired: true } : {}),
       },
       { status: 401, headers: { "Cache-Control": "no-store" } },
     );
@@ -160,12 +155,7 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   if (!isSameOrigin(request)) {
-    await recordAuditEvent({
-      request,
-      action: "admin.auth.csrf_blocked",
-      resource: "/api/admin/auth",
-      outcome: "denied",
-    });
+    console.warn(JSON.stringify({ event: "admin.auth.csrf_blocked", path: "/api/admin/auth", method: "DELETE" }));
     return NextResponse.json(
       { error: "Forbidden cross-origin request." },
       { status: 403, headers: { "Cache-Control": "no-store" } },

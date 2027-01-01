@@ -144,7 +144,6 @@ export async function POST(request: Request) {
       notes: {
         orderId: ref.id,
         userId: customerAuth.uid,
-        customerEmail: customerAuth.email ?? "",
       },
     });
 

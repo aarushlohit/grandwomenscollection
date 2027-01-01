@@ -2,7 +2,19 @@ import { z } from "zod";
 
 const id = z.string().trim().min(2).max(128).regex(/^[a-zA-Z0-9_-]+$/);
 const shortText = z.string().trim().min(1).max(200);
-const url = z.string().url().max(2048).refine((value) => value.startsWith("https://"), "HTTPS is required");
+const TRUSTED_IMAGE_HOSTS = new Set(["res.cloudinary.com", "images.unsplash.com"]);
+const url = z
+  .string()
+  .url()
+  .max(2048)
+  .refine((value) => {
+    try {
+      const parsed = new URL(value);
+      return parsed.protocol === "https:" && TRUSTED_IMAGE_HOSTS.has(parsed.hostname.toLowerCase());
+    } catch {
+      return false;
+    }
+  }, "Image URL must use a trusted HTTPS host");
 
 export const cartItemSchema = z.object({
   productId: id,
@@ -116,6 +128,11 @@ export const clientSecurityEventSchema = z.object({
 export const contactRequestSchema = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(254),
-  subject: z.string().trim().min(3).max(160),
+  subject: z
+    .string()
+    .trim()
+    .min(3)
+    .max(160)
+    .transform((v) => v.replace(/[\r\n]+/g, " ")),
   message: z.string().trim().min(10).max(3000),
 });

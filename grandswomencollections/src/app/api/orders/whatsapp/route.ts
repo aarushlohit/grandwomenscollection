@@ -33,7 +33,13 @@ const whatsappOrderSchema = z.object({
   customer: z
     .object({
       name: z.string().trim().max(120).optional().default(""),
-      phone: z.string().trim().max(20).optional().default(""),
+      phone: z
+        .string()
+        .trim()
+        .max(20)
+        .refine((v) => !v || /^\+?[0-9\s-]{10,18}$/.test(v), "Enter a valid phone number")
+        .optional()
+        .default(""),
       line1: z.string().trim().max(200).optional().default(""),
       line2: z.string().trim().max(200).optional().default(""),
       city: z.string().trim().max(100).optional().default(""),

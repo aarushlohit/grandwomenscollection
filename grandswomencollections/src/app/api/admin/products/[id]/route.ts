@@ -106,10 +106,24 @@ export async function PUT(
       if (formData.has("price")) rawPrice = Number(formData.get("price"));
       if (formData.has("compareAtPrice")) {
         const compareEntry = String(formData.get("compareAtPrice") ?? "").trim();
-        rawCompareAtPrice = compareEntry && Number(compareEntry) > 0 ? Math.round(Number(compareEntry)) : undefined;
+        if (!compareEntry) {
+          rawCompareAtPrice = undefined;
+        } else {
+          const parsedCompare = Number(compareEntry);
+          if (!Number.isFinite(parsedCompare) || parsedCompare < 0 || parsedCompare > 50_000_000) {
+            return NextResponse.json({ error: "Original price must be a valid number." }, { status: 400 });
+          }
+          rawCompareAtPrice = parsedCompare > 0 ? Math.round(parsedCompare) : undefined;
+        }
       }
       if (formData.has("featured")) featured = String(formData.get("featured")) === "true";
-      if (formData.has("status")) status = String(formData.get("status")) === "draft" ? "draft" : "published";
+      if (formData.has("status")) {
+        const rawStatus = String(formData.get("status") ?? "");
+        if (rawStatus !== "draft" && rawStatus !== "published") {
+          return NextResponse.json({ error: "Invalid visibility status." }, { status: 400 });
+        }
+        status = rawStatus;
+      }
 
       const imageEntry = formData.get("image");
       if (imageEntry instanceof File && imageEntry.size > 0) {

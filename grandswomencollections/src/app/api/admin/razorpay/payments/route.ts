@@ -75,7 +75,7 @@ export async function GET() {
   } catch (err) {
     console.error("[admin/razorpay/payments GET] Failed:", err);
     return NextResponse.json(
-      { configured: true, error: err instanceof Error ? err.message : "Could not fetch Razorpay payments.", payments: [] },
+      { configured: true, error: "Could not fetch Razorpay payments right now.", payments: [] },
       { status: 502 },
     );
   }

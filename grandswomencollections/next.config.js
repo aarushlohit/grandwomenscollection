@@ -14,7 +14,8 @@ const nextConfig = {
       },
       {
         protocol: "https",
-        hostname: "res.cloudinary.com"
+        hostname: "res.cloudinary.com",
+        pathname: "/bjn7ygnn/**"
       }
     ]
   },
@@ -29,10 +30,10 @@ const nextConfig = {
       "object-src 'none'",
       "frame-ancestors 'none'",
       "form-action 'self'",
-      "img-src 'self' data: blob: https://images.unsplash.com https://res.cloudinary.com https://*.googleusercontent.com",
+      "img-src 'self' data: blob: https://images.unsplash.com https://res.cloudinary.com/bjn7ygnn/ https://*.googleusercontent.com",
       `script-src 'self' 'unsafe-inline'${developmentScriptPolicy} https://apis.google.com https://www.google.com https://www.gstatic.com https://checkout.razorpay.com https://challenges.cloudflare.com`,
       "style-src 'self' 'unsafe-inline'",
-      "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net https://*.google.com https://*.gstatic.com https://api.razorpay.com https://lumberjack.razorpay.com https://lumberjack-cx.razorpay.com https://challenges.cloudflare.com",
+      "connect-src 'self' https://*.googleapis.com https://us-central1-my-website-300c5.cloudfunctions.net https://*.google.com https://*.gstatic.com https://api.razorpay.com https://lumberjack.razorpay.com https://lumberjack-cx.razorpay.com https://challenges.cloudflare.com",
       "frame-src https://*.firebaseapp.com https://accounts.google.com https://www.google.com https://api.razorpay.com https://checkout.razorpay.com https://challenges.cloudflare.com",
       "font-src 'self' data:",
       ...(process.env.NODE_ENV === "production" ? ["upgrade-insecure-requests"] : []),
@@ -50,6 +51,18 @@ const nextConfig = {
         headers: [
           { key: "Content-Type", value: "text/plain; charset=utf-8" },
           { key: "Cache-Control", value: "public, max-age=86400" },
+        ]
+      },
+      {
+        source: "/videos/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ]
+      },
+      {
+        source: "/images/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
         ]
       },
       {

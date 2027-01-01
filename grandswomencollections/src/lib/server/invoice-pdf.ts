@@ -223,21 +223,60 @@ export async function generateInvoicePdf(order: InvoiceOrderInput): Promise<Uint
   page.drawText("RATE", { x: 385, y: y + 4, size: 8, font: bold, color: ink });
   page.drawText("AMOUNT", { x: 543 - bold.widthOfTextAtSize("AMOUNT", 8), y: y + 4, size: 8, font: bold, color: ink });
 
+  const drawFooter = (targetPage: typeof page) => {
+    targetPage.drawLine({ start: { x: 44, y: 76 }, end: { x: 551, y: 76 }, thickness: 0.6, color: border });
+    targetPage.drawText(
+      "This is a computer-generated receipt/invoice from Grand Women's Collections. No physical signature is required.",
+      { x: 44, y: 58, size: 7.8, font, color: muted },
+    );
+    targetPage.drawText(
+      "Thank you for choosing handpicked heritage craftsmanship. For tracking or support: gwcdesigns.in/track",
+      { x: 44, y: 45, size: 7.8, font, color: gold },
+    );
+  };
+
+  let currentPage = page;
+  const drawTableHeader = (targetPage: typeof page, headerY: number) => {
+    targetPage.drawRectangle({ x: 44, y: headerY - 4, width: 507, height: 22, color: cream });
+    targetPage.drawLine({ start: { x: 44, y: headerY - 4 }, end: { x: 551, y: headerY - 4 }, thickness: 0.8, color: border });
+    targetPage.drawText("ITEM", { x: 52, y: headerY + 4, size: 8, font: bold, color: ink });
+    if (gst.isGstInvoice) {
+      targetPage.drawText("HSN", { x: 280, y: headerY + 4, size: 8, font: bold, color: ink });
+    }
+    targetPage.drawText("QTY", { x: 335, y: headerY + 4, size: 8, font: bold, color: ink });
+    targetPage.drawText("RATE", { x: 385, y: headerY + 4, size: 8, font: bold, color: ink });
+    targetPage.drawText("AMOUNT", { x: 543 - bold.widthOfTextAtSize("AMOUNT", 8), y: headerY + 4, size: 8, font: bold, color: ink });
+  };
+
   y -= 24;
-  for (const item of order.items.slice(0, 18)) {
+  for (const item of order.items) {
+    if (y < 140) {
+      drawFooter(currentPage);
+      currentPage = doc.addPage([595.28, 841.89]);
+      currentPage.drawText(safeAscii(`${docTitle} (cont.)  |  ${invoiceNo}`), {
+        x: 44,
+        y: 800,
+        size: 10,
+        font: bold,
+        color: muted,
+      });
+      drawTableHeader(currentPage, 766);
+      y = 742;
+    }
+
     const title = safeAscii(item.title).slice(0, 40);
     const meta = safeAscii(`${item.color} | ${item.size}`).slice(0, 38);
     const rate = formatInr(item.pricePaise / 100);
     const lineTotal = formatInr((item.lineTotalPaise || item.pricePaise * item.quantity) / 100);
 
-    page.drawText(title, { x: 52, y, size: 9.2, font: bold, color: ink });
-    page.drawText(meta, { x: 52, y: y - 11, size: 7.8, font, color: muted });
+    currentPage.drawText(title, { x: 52, y, size: 9.2, font: bold, color: ink });
+    currentPage.drawText(meta, { x: 52, y: y - 11, size: 7.8, font, color: muted });
     if (gst.isGstInvoice) {
-      page.drawText(safeAscii(hsnCode), { x: 280, y: y - 3, size: 8.5, font, color: muted });
+      currentPage.drawText(safeAscii(hsnCode), { x: 280, y: y - 3, size: 8.5, font, color: muted });
     }
-    page.drawText(String(item.quantity), { x: 340, y: y - 3, size: 9, font, color: ink });
-    page.drawText(rate, { x: 385, y: y - 3, size: 8.5, font, color: muted });
-    page.drawText(lineTotal, {
+    currentPage.drawText(String(item.quantity), { x: 340, y: y - 3, size: 9, font, color: ink });
+    currentPage.drawText(rate, { x: 385, y: y - 3, size: 8.5, font, color: muted });
+    currentPage.drawText(lineTotal, {
       x: 543 - bold.widthOfTextAtSize(lineTotal, 8.8),
       y: y - 3,
       size: 8.8,
@@ -245,7 +284,21 @@ export async function generateInvoicePdf(order: InvoiceOrderInput): Promise<Uint
       color: ink,
     });
     y -= 28;
-    page.drawLine({ start: { x: 44, y: y + 8 }, end: { x: 551, y: y + 8 }, thickness: 0.4, color: border });
+    currentPage.drawLine({ start: { x: 44, y: y + 8 }, end: { x: 551, y: y + 8 }, thickness: 0.4, color: border });
+  }
+
+  // Move totals onto a fresh page if space is tight above the footer.
+  if (y < 210) {
+    drawFooter(currentPage);
+    currentPage = doc.addPage([595.28, 841.89]);
+    currentPage.drawText(safeAscii(`${docTitle} Summary  |  ${invoiceNo}`), {
+      x: 44,
+      y: 800,
+      size: 10,
+      font: bold,
+      color: muted,
+    });
+    y = 760;
   }
 
   // Totals block
@@ -253,8 +306,8 @@ export async function generateInvoicePdf(order: InvoiceOrderInput): Promise<Uint
   const drawTotalRow = (label: string, val: string, isBold = false, color = ink) => {
     const usedFont = isBold ? bold : font;
     const size = isBold ? 10.5 : 9;
-    page.drawText(label, { x: 340, y, size, font: usedFont, color: isBold ? color : muted });
-    page.drawText(val, { x: 543 - usedFont.widthOfTextAtSize(val, size), y, size, font: usedFont, color });
+    currentPage.drawText(label, { x: 340, y, size, font: usedFont, color: isBold ? color : muted });
+    currentPage.drawText(val, { x: 543 - usedFont.widthOfTextAtSize(val, size), y, size, font: usedFont, color });
     y -= isBold ? 18 : 14;
   };
 
@@ -270,7 +323,7 @@ export async function generateInvoicePdf(order: InvoiceOrderInput): Promise<Uint
     }
   }
 
-  page.drawLine({ start: { x: 336, y: y + 8 }, end: { x: 551, y: y + 8 }, thickness: 0.9, color: gold });
+  currentPage.drawLine({ start: { x: 336, y: y + 8 }, end: { x: 551, y: y + 8 }, thickness: 0.9, color: gold });
   drawTotalRow("Grand Total", formatInr(totalInr), true, ink);
 
   if (refundedInr > 0) {
@@ -278,16 +331,7 @@ export async function generateInvoicePdf(order: InvoiceOrderInput): Promise<Uint
     drawTotalRow("Net Paid", formatInr(Math.max(0, totalInr - refundedInr)), true, ink);
   }
 
-  // Footer
-  page.drawLine({ start: { x: 44, y: 76 }, end: { x: 551, y: 76 }, thickness: 0.6, color: border });
-  page.drawText(
-    "This is a computer-generated invoice from Grand Women's Collections. No physical signature is required.",
-    { x: 44, y: 58, size: 7.8, font, color: muted },
-  );
-  page.drawText(
-    "Thank you for choosing handpicked heritage craftsmanship. For tracking or support: gwcdesigns.in/track",
-    { x: 44, y: 45, size: 7.8, font, color: gold },
-  );
+  drawFooter(currentPage);
 
   return doc.save();
 }

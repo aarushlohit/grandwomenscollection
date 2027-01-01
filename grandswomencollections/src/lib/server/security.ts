@@ -4,12 +4,19 @@
 
 const TRUSTED_IMAGE_HOSTS = new Set(["res.cloudinary.com", "images.unsplash.com"]);
 
-export function isSafeOriginHeader(origin: string | null, rawHost: string | null): boolean {
+export function isSafeOriginHeader(
+  origin: string | null,
+  rawHost: string | null,
+  requireHttps = process.env.NODE_ENV === "production",
+): boolean {
   if (!origin || !rawHost) return false;
   const host = rawHost.split(",")[0]?.trim().toLowerCase();
   if (!host) return false;
   try {
-    return new URL(origin).host.toLowerCase() === host;
+    const parsed = new URL(origin);
+    if (requireHttps && parsed.protocol !== "https:") return false;
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+    return parsed.host.toLowerCase() === host;
   } catch {
     return false;
   }
@@ -40,12 +47,22 @@ export function isValidResourceId(id: string): boolean {
 export function isSameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) {
-    // Reject cross-site fetch metadata when browsers mark a mutating call cross-site.
+    // Reject cross-site and subdomain same-site fetch metadata when browsers omit Origin.
     const secFetchSite = request.headers.get("sec-fetch-site");
-    return secFetchSite !== "cross-site";
+    return secFetchSite !== "cross-site" && secFetchSite !== "same-site";
   }
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  return isSafeOriginHeader(origin, host);
+  if (isSafeOriginHeader(origin, host)) return true;
+  // Also allow canonical configured site URL if behind a proxy normalizing Host differently.
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (siteUrl) {
+    try {
+      return isSafeOriginHeader(origin, new URL(siteUrl).host);
+    } catch {
+      return false;
+    }
+  }
+  return false;
 }
 
 export function isSafeHref(href: string): boolean {

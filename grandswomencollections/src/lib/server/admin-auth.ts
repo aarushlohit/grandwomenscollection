@@ -51,7 +51,7 @@ function getConfiguredAdmin(): {
 
 function getSessionSecret(): string | null {
   const secret = process.env.ADMIN_SESSION_SECRET;
-  if (secret && secret.length >= 16) return secret;
+  if (secret && secret.length >= 32) return secret;
   return null;
 }
 
@@ -60,10 +60,9 @@ function signPayload(payloadB64: string, secret: string): string {
 }
 
 function safeEqual(a: string, b: string): boolean {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-  if (bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
+  const digestA = crypto.createHash("sha256").update(a).digest();
+  const digestB = crypto.createHash("sha256").update(b).digest();
+  return crypto.timingSafeEqual(digestA, digestB);
 }
 
 /**
@@ -228,8 +227,7 @@ export function verifyAdminCredentials(
     if (!mfaResult.ok) {
       return {
         ok: false,
-        error: mfaResult.error ?? "Invalid authenticator code.",
-        mfaRequired: true,
+        error: "Invalid email, password, or authenticator code.",
         reason: "mfa_failed",
       };
     }
@@ -295,6 +293,11 @@ export function verifyAdminSessionToken(token: string | undefined): AdminSession
       typeof parsed.v !== "string" ||
       parsed.v !== getSessionKeyVersion()
     ) {
+      return null;
+    }
+
+    const configured = getConfiguredAdmin();
+    if (!configured || !safeEqual(parsed.email.toLowerCase(), configured.email)) {
       return null;
     }
 

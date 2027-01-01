@@ -60,7 +60,7 @@ export function CartSyncProvider({ children }: { children: ReactNode }) {
     if (!token) return;
     useCartStore.getState().setSyncStatus("syncing");
     try {
-      const res = await fetch("/api/cart", {
+      const res = await fetch("/api/cart?scope=full", {
         headers: { Authorization: `Bearer ${token}` },
         cache: "no-store",
       });
@@ -120,11 +120,14 @@ export function CartSyncProvider({ children }: { children: ReactNode }) {
         }
         const data = (await res.json()) as {
           items?: CartItem[];
-          history?: ClientCartHistoryEntry[];
+          appendedHistory?: ClientCartHistoryEntry;
         };
+        const currentHistory = useCartStore.getState().history;
         useCartStore.getState().applyServerSnapshot({
           items: data.items,
-          history: data.history,
+          ...(data.appendedHistory
+            ? { history: [data.appendedHistory, ...currentHistory].slice(0, 40) }
+            : {}),
         });
         useCartStore.getState().setSyncStatus("synced");
       } catch {
@@ -154,11 +157,14 @@ export function CartSyncProvider({ children }: { children: ReactNode }) {
       }
       const data = (await res.json()) as {
         items?: CartItem[];
-        history?: ClientCartHistoryEntry[];
+        appendedHistory?: ClientCartHistoryEntry;
       };
+      const currentHistory = useCartStore.getState().history;
       useCartStore.getState().applyServerSnapshot({
         items: data.items ?? [],
-        history: data.history,
+        ...(data.appendedHistory
+          ? { history: [data.appendedHistory, ...currentHistory].slice(0, 40) }
+          : {}),
       });
       useCartStore.getState().setSyncStatus("synced");
     } catch {
@@ -195,6 +201,27 @@ export function CartSyncProvider({ children }: { children: ReactNode }) {
       useCartStore.getState().setSyncStatus("syncing");
       try {
         const token = await user.getIdToken();
+        // Fast read-only bag fetch when the signed-in visitor has no local guest items/events.
+        if (localItems.length === 0 && localEvents.length === 0) {
+          const bagRes = await fetch("/api/cart?scope=bag", {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: "no-store",
+          });
+          if (!bagRes.ok) {
+            useCartStore.getState().setSyncStatus("error");
+            mergingUidRef.current = null;
+            return;
+          }
+          const bagData = (await bagRes.json()) as { items?: CartItem[] };
+          prevUidRef.current = currentUid;
+          useCartStore.getState().applyServerSnapshot({
+            items: bagData.items ?? [],
+            clearPendingEvents: true,
+          });
+          useCartStore.getState().setSyncStatus("synced");
+          return;
+        }
+
         const res = await fetch("/api/cart", {
           method: "POST",
           headers: {

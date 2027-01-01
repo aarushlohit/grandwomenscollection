@@ -1,9 +1,11 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getAdminDb } from "@/lib/server/firebase-admin";
 import { getAdminSession } from "@/lib/server/admin-auth";
 import { verifyCustomerRequest } from "@/lib/server/customer-auth";
 import { generateInvoicePdf } from "@/lib/server/invoice-pdf";
 import { normalizeOrderDoc } from "@/lib/server/order-service";
+import { checkRateLimit, getClientIp, hashIdentifier } from "@/lib/server/rate-limit";
 import { isValidResourceId } from "@/lib/server/security";
 
 export const dynamic = "force-dynamic";
@@ -22,8 +24,18 @@ export async function GET(
     verifyCustomerRequest(request, { checkRevoked: false }),
   ]);
 
-  if (!adminSession && !customer) {
+  const isPrivilegedAdmin = Boolean(
+    adminSession && (adminSession.role === "super_admin" || adminSession.role === "admin"),
+  );
+
+  if (!isPrivilegedAdmin && !customer) {
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  }
+
+  const limitKey = `inv:${hashIdentifier(customer?.uid ?? adminSession?.email ?? getClientIp(request))}`;
+  const limit = await checkRateLimit([limitKey], 30);
+  if (!limit.allowed) {
+    return NextResponse.json({ error: "Too many invoice downloads. Please wait a moment." }, { status: 429 });
   }
 
   const db = getAdminDb();
@@ -37,8 +49,24 @@ export async function GET(
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
     }
     const order = normalizeOrderDoc(snap.id, snap.data() as Record<string, unknown>);
-    if (!adminSession && order.userId !== customer?.uid) {
+    if (!isPrivilegedAdmin && order.userId !== customer?.uid) {
       return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+    }
+
+    const etag = `"${crypto
+      .createHash("sha256")
+      .update(`${order.id}|${order.updatedAt}|${order.refundedAmountPaise}|${order.paymentStatus}|${order.invoiceNumber ?? ""}`)
+      .digest("hex")
+      .slice(0, 24)}"`;
+
+    if (request.headers.get("if-none-match") === etag) {
+      return new NextResponse(null, {
+        status: 304,
+        headers: {
+          ETag: etag,
+          "Cache-Control": "private, no-cache",
+        },
+      });
     }
 
     const pdfBytes = await generateInvoicePdf(order);
@@ -49,7 +77,8 @@ export async function GET(
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": `attachment; filename="${filename}"`,
-        "Cache-Control": "private, no-store, max-age=0",
+        ETag: etag,
+        "Cache-Control": "private, no-cache",
         "X-Content-Type-Options": "nosniff",
       },
     });
