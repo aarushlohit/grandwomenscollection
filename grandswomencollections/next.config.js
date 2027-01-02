@@ -42,7 +42,7 @@ const nextConfig = {
       `script-src 'self' 'unsafe-inline'${developmentScriptPolicy} https://apis.google.com https://www.google.com https://www.gstatic.com https://checkout.razorpay.com https://challenges.cloudflare.com https://static.cloudflareinsights.com`,
       "style-src 'self' 'unsafe-inline'",
       "connect-src 'self' https://*.googleapis.com https://us-central1-my-website-300c5.cloudfunctions.net https://*.google.com https://*.gstatic.com https://api.razorpay.com https://lumberjack.razorpay.com https://lumberjack-cx.razorpay.com https://challenges.cloudflare.com https://cloudflareinsights.com",
-      "frame-src https://*.firebaseapp.com https://accounts.google.com https://www.google.com https://api.razorpay.com https://checkout.razorpay.com https://challenges.cloudflare.com",
+      "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://www.google.com https://api.razorpay.com https://checkout.razorpay.com https://challenges.cloudflare.com",
       "font-src 'self' data:",
       ...(process.env.NODE_ENV === "production" ? ["upgrade-insecure-requests"] : []),
     ].join("; ");
