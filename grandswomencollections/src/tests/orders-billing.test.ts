@@ -9,6 +9,8 @@ import {
 } from "@/lib/order-tracking";
 import { optimizeImageUrl } from "@/lib/image-transform";
 import {
+  RazorpayApiError,
+  createRazorpayOrder,
   verifyRazorpayPaymentSignature,
   verifyRazorpayWebhookSignature,
 } from "@/lib/server/razorpay";
@@ -93,6 +95,12 @@ describe("orders, invoicing, tracking, and razorpay helpers", () => {
     const goodWh = crypto.createHmac("sha256", "test_wh_secret_456").update(rawBody).digest("hex");
     expect(verifyRazorpayWebhookSignature(rawBody, goodWh)).toBe(true);
     expect(verifyRazorpayWebhookSignature(rawBody, "deadbeef")).toBe(false);
+  });
+
+  it("rejects Razorpay order creation below 100 paise", async () => {
+    await expect(
+      createRazorpayOrder({ amountPaise: 99, currency: "INR", receipt: "rcpt_min_check" }),
+    ).rejects.toMatchObject({ status: 400, name: RazorpayApiError.name });
   });
 
   it("optimizes Cloudinary delivery URLs without double-transforming", () => {

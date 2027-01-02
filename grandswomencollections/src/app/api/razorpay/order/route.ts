@@ -6,6 +6,7 @@ import { getProductsByIds } from "@/lib/server/catalog-store";
 import { verifyCustomerRequest } from "@/lib/server/customer-auth";
 import { ensureUserProfile } from "@/lib/server/cart-store";
 import {
+  RazorpayApiError,
   createRazorpayOrder,
   getRazorpayPublicKeyId,
   isRazorpayConfigured,
@@ -135,6 +136,12 @@ export async function POST(request: Request) {
     const shippingInr = calculateShipping(subtotalInr);
     const totalInr = subtotalInr + shippingInr;
     const totalPaise = Math.round(totalInr * 100);
+    if (!Number.isFinite(totalPaise) || totalPaise < 100) {
+      return NextResponse.json(
+        { error: "Minimum online payment amount is ₹1.00 (100 paise)." },
+        { status: 400 },
+      );
+    }
 
     const ref = db.collection("orders").doc();
     const razorpayOrder = await createRazorpayOrder({
@@ -204,6 +211,13 @@ export async function POST(request: Request) {
       { status: 201, headers: { "Cache-Control": "no-store" } },
     );
   } catch (err) {
+    if (err instanceof RazorpayApiError && err.status === 401) {
+      console.error("[razorpay/order] Gateway auth failed (401)");
+      return NextResponse.json(
+        { error: "Payment gateway authentication failed. Please use Order on WhatsApp while we fix this." },
+        { status: 401 },
+      );
+    }
     console.error("[razorpay/order] Error:", err);
     return NextResponse.json(
       { error: "Unable to initiate online payment right now. You can also order via WhatsApp." },

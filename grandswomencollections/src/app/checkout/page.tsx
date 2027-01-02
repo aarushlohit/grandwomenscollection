@@ -325,11 +325,12 @@ function CheckoutContent() {
           razorpay_signature: string;
         }) => {
           try {
+            const verifyToken = (await getIdToken()) || token;
             const verifyRes = await fetch("/api/razorpay/verify", {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
+                Authorization: `Bearer ${verifyToken}`,
               },
               body: JSON.stringify({
                 orderId: orderData.orderId,
@@ -362,6 +363,7 @@ function CheckoutContent() {
         },
         modal: {
           ondismiss: () => {
+            setCheckoutError("Payment cancelled. Your bag is still saved — you can retry or order on WhatsApp.");
             turnstileRef.current?.reset();
             setPayingOnline(false);
           },
@@ -403,7 +405,7 @@ function CheckoutContent() {
   return (
     <section className="mx-auto max-w-[1320px] px-5 pb-[clamp(6rem,10vw,10rem)] pt-8 md:px-8">
       <div className="max-w-3xl">
-        <span className="text-[9px] font-semibold uppercase tracking-[0.3em] text-[#b98a3d]">WhatsApp order</span>
+        <span className="text-[9px] font-semibold uppercase tracking-[0.3em] text-[#b98a3d]">Secure checkout</span>
         <h1 className="mt-4 font-serif text-[clamp(2.8rem,8vw,8rem)] font-light leading-[0.86] tracking-[-0.045em]">
           Make it yours.
         </h1>

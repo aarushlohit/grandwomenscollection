@@ -35,12 +35,26 @@ export interface RazorpayOrderResponse {
   status: string;
 }
 
+export class RazorpayApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+  ) {
+    super(message);
+    this.name = "RazorpayApiError";
+  }
+}
+
 export async function createRazorpayOrder(params: {
   amountPaise: number;
   currency?: string;
   receipt: string;
   notes?: Record<string, string>;
 }): Promise<RazorpayOrderResponse> {
+  const amount = Math.round(params.amountPaise);
+  if (!Number.isFinite(amount) || amount < 100) {
+    throw new RazorpayApiError("Minimum order amount is 100 paise.", 400);
+  }
   const res = await fetch(`${RAZORPAY_API_BASE}/orders`, {
     method: "POST",
     headers: {
@@ -49,7 +63,7 @@ export async function createRazorpayOrder(params: {
     },
     signal: AbortSignal.timeout(12_000),
     body: JSON.stringify({
-      amount: Math.round(params.amountPaise),
+      amount,
       currency: params.currency ?? "INR",
       receipt: params.receipt.slice(0, 40),
       notes: params.notes ?? {},
@@ -58,7 +72,10 @@ export async function createRazorpayOrder(params: {
 
   if (!res.ok) {
     const errText = await res.text().catch(() => "");
-    throw new Error(`Razorpay order creation failed (${res.status}): ${errText.slice(0, 200)}`);
+    throw new RazorpayApiError(
+      `Razorpay order creation failed (${res.status}): ${errText.slice(0, 200)}`,
+      res.status,
+    );
   }
   return (await res.json()) as RazorpayOrderResponse;
 }
