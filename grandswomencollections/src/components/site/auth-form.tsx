@@ -1,16 +1,19 @@
 "use client";
 
-import { FormEvent, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  getRedirectResult,
   sendEmailVerification,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   updateProfile,
 } from "firebase/auth";
 import { ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { env } from "@/lib/env";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
 import { backend } from "@/lib/firebase/backend";
 import { safeNextPath } from "@/lib/safe-redirect";
@@ -22,9 +25,9 @@ const authMessages: Record<string, string> = {
   "auth/weak-password": "Choose a password with at least six characters.",
   "auth/invalid-email": "Enter a valid email address.",
   "auth/too-many-requests": "Too many attempts. Please wait a moment and try again.",
-  "auth/popup-closed-by-user": "Google sign-in was cancelled before finishing.",
+  "auth/popup-closed-by-user": "Google sign-in popup closed before finishing. Allow popups and third-party cookies for this site, or sign in with email and password below.",
   "auth/cancelled-popup-request": "Google sign-in was cancelled. Please try again.",
-  "auth/popup-blocked": "Your browser blocked the sign-in popup. Please allow popups and try again.",
+  "auth/popup-blocked": "Your browser blocked the sign-in popup. Please allow popups for gwcdesigns.in or sign in with email and password below.",
   "auth/unauthorized-domain": "This domain is not yet authorized in Firebase Authentication.",
   "auth/operation-not-allowed": "Google sign-in is not enabled yet in Firebase Console.",
   "auth/account-exists-with-different-credential": "An account already exists with this email using a different sign-in method.",
@@ -88,8 +91,45 @@ export function AuthForm({
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
+  const [googleError, setGoogleError] = useState("");
+  const [googleErrorCode, setGoogleErrorCode] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
   const turnstileRef = useRef<TurnstileHandle>(null);
+
+  const isSameOriginAuth = () =>
+    typeof window !== "undefined" &&
+    Boolean(env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN) &&
+    env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN === window.location.hostname;
+
+  const isLikelyInAppBrowser = () =>
+    typeof navigator !== "undefined" &&
+    /Instagram|FBAN|FBAV|WhatsApp|Line\/|;\s*wv\)/i.test(navigator.userAgent);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured()) return;
+    let active = true;
+    try {
+      const auth = getFirebaseAuth();
+      void getRedirectResult(auth)
+        .then((result) => {
+          if (!active || !result?.user) return;
+          router.push(redirectTarget);
+          router.refresh();
+        })
+        .catch((caught: unknown) => {
+          if (!active) return;
+          const code = typeof caught === "object" && caught && "code" in caught ? String(caught.code) : "";
+          console.warn("[auth] Google redirect sign-in failed:", code || "unknown");
+          setGoogleErrorCode(code);
+          setGoogleError(authMessages[code] ?? "Google sign-in could not be completed. Please try again.");
+        });
+    } catch {
+      // Ignore if auth cannot initialize in this environment.
+    }
+    return () => {
+      active = false;
+    };
+  }, [router, redirectTarget]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -151,10 +191,12 @@ export function AuthForm({
     }
   }
 
-  async function continueWithGoogle() {
+  async function continueWithGoogle(forceRedirect = false) {
     setError("");
+    setGoogleError("");
+    setGoogleErrorCode("");
     if (!isFirebaseConfigured()) {
-      setError("Firebase authentication is not configured yet.");
+      setGoogleError("Firebase authentication is not configured yet.");
       return;
     }
     setGoogleLoading(true);
@@ -162,12 +204,38 @@ export function AuthForm({
       const auth = getFirebaseAuth();
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
+      if (forceRedirect || (isSameOriginAuth() && isLikelyInAppBrowser())) {
+        await signInWithRedirect(auth, provider);
+        return;
+      }
       await signInWithPopup(auth, provider);
       router.push(redirectTarget);
       router.refresh();
     } catch (caught) {
       const code = typeof caught === "object" && caught && "code" in caught ? String(caught.code) : "";
-      setError(authMessages[code] ?? "Google sign-in could not be completed. Please try again.");
+      console.warn("[auth] Google sign-in failed:", code || "unknown");
+      if (
+        isSameOriginAuth() &&
+        (code === "auth/popup-blocked" || code === "auth/cancelled-popup-request")
+      ) {
+        try {
+          const auth = getFirebaseAuth();
+          const provider = new GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: "select_account" });
+          await signInWithRedirect(auth, provider);
+          return;
+        } catch (redirectErr) {
+          const rCode =
+            typeof redirectErr === "object" && redirectErr && "code" in redirectErr
+              ? String(redirectErr.code)
+              : "";
+          setGoogleErrorCode(rCode);
+          setGoogleError(authMessages[rCode] ?? "Google sign-in could not be completed. Please try again.");
+          return;
+        }
+      }
+      setGoogleErrorCode(code);
+      setGoogleError(authMessages[code] ?? "Google sign-in could not be completed. Please try again.");
     } finally {
       setGoogleLoading(false);
     }
@@ -184,13 +252,33 @@ export function AuthForm({
       )}
       <button
         type="button"
-        onClick={() => void continueWithGoogle()}
+        onClick={() => void continueWithGoogle(false)}
         disabled={busy}
         className="flex min-h-14 w-full items-center justify-center gap-3 rounded-full border border-[#171310]/18 bg-white px-6 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#171310] shadow-sm transition-colors hover:border-[#b98a3d] hover:bg-[#faf7f1] disabled:opacity-60"
       >
         {googleLoading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <GoogleIcon />}
         <span>{googleLoading ? "Connecting to Google…" : "Continue with Google"}</span>
       </button>
+      {googleError && (
+        <div
+          role="alert"
+          className="space-y-2 border-y border-[#9a3f32]/20 bg-[#9a3f32]/5 px-2 py-3 text-xs leading-5 text-[#81372d] dark:text-[#f2b8ae]"
+        >
+          <p>{googleError}</p>
+          {isSameOriginAuth() &&
+            (googleErrorCode === "auth/popup-closed-by-user" ||
+              googleErrorCode === "auth/popup-blocked") && (
+              <button
+                type="button"
+                onClick={() => void continueWithGoogle(true)}
+                disabled={busy}
+                className="font-semibold underline underline-offset-4 hover:opacity-80"
+              >
+                Continue without popup (redirect)
+              </button>
+            )}
+        </div>
+      )}
 
       <div className="flex items-center gap-4">
         <span className="h-px flex-1 bg-[#171310]/12 dark:bg-white/12" />
